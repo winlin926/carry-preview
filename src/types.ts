@@ -73,13 +73,16 @@ export interface SessionRecord {
 
 export type EventRecord = FeedbackRecord | AckRecord | SessionRecord
 
-/** Written once per run so the MCP process can find and authenticate the session. */
 export interface StateFile {
   v: 1
   port: number
   upstream: number
+  upstreamHost?: string
+  path?: string
+  warning?: string
   token: string
   startedAt: number
+  stoppedAt?: number
   pid: number
   urls: { local: string; lan: string[]; public?: string }
 }

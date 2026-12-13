@@ -1,60 +1,8 @@
-import { spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterAll, expect, it } from 'vitest'
-
-const children: Array<ReturnType<typeof spawn>> = []
-afterAll(() => {
-  for (const child of children) child.kill()
-})
-
-interface Client {
-  send: (message: Record<string, unknown>) => Promise<any>
-  notify: (message: Record<string, unknown>) => void
-}
-
-function startMcp(cwd: string, args = [join(process.cwd(), 'bin', 'carry-preview-mcp.js')]): Client {
-  const child = spawn(process.execPath, args, {
-    cwd,
-    env: { ...process.env, CARRY_PREVIEW_DIR: join(cwd, '.carry-preview') },
-    stdio: ['pipe', 'pipe', 'ignore'],
-  })
-  children.push(child)
-  let buffer = ''
-  const pending = new Map<number, (value: any) => void>()
-  child.stdout.setEncoding('utf8')
-  child.stdout.on('data', (chunk: string) => {
-    buffer += chunk
-    for (;;) {
-      const newline = buffer.indexOf('\n')
-      if (newline < 0) break
-      const line = buffer.slice(0, newline).trim()
-      buffer = buffer.slice(newline + 1)
-      if (!line) continue
-      const message = JSON.parse(line) as { id?: number }
-      if (typeof message.id === 'number') pending.get(message.id)?.(message)
-    }
-  })
-  return {
-    send: (message) =>
-      new Promise((resolve) => {
-        pending.set(message.id as number, resolve)
-        child.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n')
-      }),
-    notify: (message) => child.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n'),
-  }
-}
-
-async function handshake(client: Client): Promise<any> {
-  const init = await client.send({
-    id: 1,
-    method: 'initialize',
-    params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'vitest', version: '0' } },
-  })
-  client.notify({ method: 'notifications/initialized' })
-  return init
-}
+import { expect, it } from 'vitest'
+import { connectMcp } from './fixtures/client.js'
+import { tempProject } from './helpers.js'
 
 function writeState(dir: string, port = 5199): void {
   const stateDir = join(dir, '.carry-preview')
@@ -91,48 +39,29 @@ function writeFeedback(dir: string): void {
   )
 }
 
-it('speaks MCP: handshake, list tools, read, resolve', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'carry-mcp-'))
+it('serves both MCP entry points, reads legacy state late and resolves only real IDs', async ({ onTestFinished }) => {
+  const dir = tempProject()
+  const { client, call, close } = await connectMcp(dir, { stateDir: join(dir, '.carry-preview'), standalone: true })
+  onTestFinished(close)
+  expect(client.getServerVersion()?.name).toBe('carry-preview')
+  expect((await client.listTools()).tools.map((t) => t.name).sort()).toEqual([
+    'get_mobile_feedback', 'resolve_feedback', 'start_preview', 'stop_preview',
+  ])
+  const empty = await call('get_mobile_feedback')
+  expect(empty.text).toContain('carry-preview <port>')
+  expect(empty.text).toContain('CARRY_PREVIEW_DIR')
   writeState(dir)
   writeFeedback(dir)
-  const client = startMcp(dir)
-  const init = await handshake(client)
-  expect(init.result.serverInfo.name).toBe('carry-preview')
-
-  const list = await client.send({ id: 2, method: 'tools/list' })
-  const names = list.result.tools.map((tool: { name: string }) => tool.name).sort()
-  expect(names).toEqual(['get_mobile_feedback', 'resolve_feedback'])
-
-  const read = await client.send({ id: 3, method: 'tools/call', params: { name: 'get_mobile_feedback', arguments: {} } })
-  const payload = JSON.parse(read.result.content[0].text)
+  const payload = (await call('get_mobile_feedback')).json()
   expect(payload.unresolved).toBe(1)
+  expect(payload.port).toBe(5199)
   expect(payload.items[0].target.selector).toBe('form > button.primary')
   expect(payload.items[0].viewport.safeArea.b).toBe(34)
   expect(payload.items[0].viewport.visual.h).toBe(500)
-
-  const resolved = await client.send({
-    id: 4,
-    method: 'tools/call',
-    params: { name: 'resolve_feedback', arguments: { ids: ['abc'] } },
-  })
-  expect(JSON.parse(resolved.result.content[0].text).resolved).toBe(1)
-})
-
-it('starts without a state file and picks one up later', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'carry-mcp-late-'))
-  const client = startMcp(dir)
-  const init = await handshake(client)
-  expect(init.result.serverInfo.name).toBe('carry-preview')
-
-  const empty = await client.send({ id: 2, method: 'tools/call', params: { name: 'get_mobile_feedback', arguments: {} } })
-  const hint = empty.result.content[0].text as string
-  expect(hint).toContain('carry-preview <port>')
-  expect(hint).toContain('CARRY_PREVIEW_DIR')
-
-  writeState(dir)
-  writeFeedback(dir)
-  const later = await client.send({ id: 3, method: 'tools/call', params: { name: 'get_mobile_feedback', arguments: {} } })
-  const payload = JSON.parse(later.result.content[0].text)
-  expect(payload.unresolved).toBe(1)
-  expect(payload.port).toBe(5199)
+  const other = tempProject()
+  expect((await call('get_mobile_feedback', { projectDir: other })).text).toContain('start_preview')
+  const ids = ['abc', 'abc', 'unknown']
+  expect((await call('resolve_feedback', { ids })).json().resolved).toBe(1)
+  expect((await call('resolve_feedback', { ids })).json().resolved).toBe(0)
+  expect((await call('get_mobile_feedback', { includeResolved: true })).json()).toMatchObject({ unresolved: 0, total: 1 })
 })

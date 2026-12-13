@@ -128,6 +128,7 @@ export function startDevServer(port = 0) {
         if (parsed.opcode === 1) socket.write(frame(Buffer.from('echo:' + parsed.payload.toString('utf8'))))
       }
     })
+    socket.on('end', () => socket.end())
     socket.on('error', () => socket.destroy())
   })
 

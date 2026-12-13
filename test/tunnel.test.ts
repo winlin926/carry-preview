@@ -1,6 +1,9 @@
 import type { NetworkInterfaceInfo } from 'node:os'
 import { expect, it } from 'vitest'
-import { lanAddresses, qrAddress } from '../src/tunnel.js'
+import { lanAddresses } from '../src/tunnel/lan.js'
+import { connection, renderQrPage } from '../src/qr.js'
+import { availablePort } from '../src/tunnel/tailscale.js'
+import type { StateFile } from '../src/types.js'
 
 function ipv4(address: string): NetworkInterfaceInfo {
   return { address, netmask: '255.255.255.0', family: 'IPv4', mac: '00:00:00:00:00:00', internal: false, cidr: null }
@@ -28,14 +31,33 @@ it('excludes the full CGNAT range even on renamed interfaces', () => {
   })).toEqual(['100.63.255.254', '100.128.0.1'])
 })
 
-it('uses the public URL for the QR code when a tunnel is available', () => {
-  expect(qrAddress('https://preview.trycloudflare.com/?k=token', ['http://192.168.1.2:5180/?k=token'], 'http://127.0.0.1'))
-    .toBe('https://preview.trycloudflare.com/?k=token')
+it('prefers verified public addresses and never offers a loopback QR', () => {
+  const state: Pick<StateFile, 'port' | 'urls'> = { port: 5180, urls: { local: 'http://127.0.0.1:5180', lan: [] } }
+  expect(connection(state).url).toBeUndefined()
+  state.urls.lan.push('http://192.168.1.2:5180')
+  expect(connection(state).url).toBe(state.urls.lan[0])
+  state.urls.public = 'https://preview.trycloudflare.com'
+  expect(connection(state).url).toBe(state.urls.public)
 })
 
-it('falls back to the first LAN URL and then localhost', () => {
-  expect(qrAddress(undefined, ['http://192.168.1.2:5180/?k=token'], 'http://127.0.0.1')).toBe(
-    'http://192.168.1.2:5180/?k=token',
-  )
-  expect(qrAddress(undefined, [], 'http://127.0.0.1')).toBe('http://127.0.0.1')
+it('leaves existing foreground and persistent Funnel ports alone', () => {
+  const config = { TCP: { 443: {} }, Foreground: { a: { TCP: { 8443: {} } } } }
+  expect(availablePort(config)).toBe(10000)
+  expect(() => availablePort({ ...config, TCP: { 443: {}, 10000: {} } })).toThrow('使用中')
+})
+
+it('keeps a same-network request on LAN when reusing a running public preview', async () => {
+  const state: StateFile = {
+    v: 1, port: 5180, upstream: 5173, token: 'test', startedAt: 1, pid: 1,
+    urls: { local: 'http://127.0.0.1:5180/', lan: ['http://192.168.1.2:5180/'], public: 'https://preview.example/' },
+  }
+  const result = connection(state, 'off')
+  expect(result.url).toBe(state.urls.lan[0])
+  expect(result.warning).toContain('公网通道仍在运行')
+  const page = await renderQrPage('同网示例', state, new URL(result.qrPage).searchParams.get('lan') === '1')
+  expect(page).toContain(state.urls.lan[0])
+  expect(page).not.toContain(state.urls.public)
+  state.urls.lan = []
+  expect(connection(state, 'off').url).toBeUndefined()
+  expect(connection(state, 'auto').url).toBe(state.urls.public)
 })

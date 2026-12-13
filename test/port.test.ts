@@ -1,23 +1,22 @@
-import { spawn } from 'node:child_process'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { createServer } from 'node:http'
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, readFileSync } from 'node:fs'
+import { cli, startCli, tempProject } from './helpers.js'
 import { join } from 'node:path'
-import { afterAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { startDevServer } from './fixtures/dev-server.mjs'
 
 const fixture = startDevServer(0)
 const blocker = createServer((_req, res) => res.end('busy'))
-const children: Array<ReturnType<typeof spawn>> = []
 
 afterAll(async () => {
-  for (const child of children) child.kill()
   await fixture.close()
   if (blocker.listening) await new Promise((resolve) => blocker.close(() => resolve(undefined)))
 })
 
 /** Occupy 5180 when it is free; an existing listener already provides the conflict. */
-async function occupy5180(): Promise<void> {
+beforeAll(async () => {
   await new Promise<void>((resolve, reject) => {
     blocker.once('error', (error: NodeJS.ErrnoException) => {
       if (error.code === 'EADDRINUSE') resolve()
@@ -25,28 +24,14 @@ async function occupy5180(): Promise<void> {
     })
     blocker.listen(5180, '0.0.0.0', resolve)
   })
-}
-
-async function until(check: () => boolean, timeoutMs = 15_000): Promise<void> {
-  const started = Date.now()
-  while (!check()) {
-    if (Date.now() - started > timeoutMs) throw new Error('timeout')
-    await new Promise((resolve) => setTimeout(resolve, 100))
-  }
-}
+})
 
 it('falls back to a system port when the default 5180 is busy', async () => {
-  await occupy5180()
   const { port: upstreamPort } = await fixture.ready
-  const dir = mkdtempSync(join(tmpdir(), 'carry-port-'))
-  const child = spawn(
-    process.execPath,
-    [join(process.cwd(), 'bin', 'carry-preview.js'), String(upstreamPort), '--tunnel', 'off', '--quiet', '--dir', dir],
-    { cwd: dir, stdio: 'ignore' },
-  )
-  children.push(child)
+  const dir = tempProject()
+  startCli(dir, upstreamPort)
   const statePath = join(dir, 'state.json')
-  await until(() => existsSync(statePath))
+  await vi.waitFor(() => expect(existsSync(statePath)).toBe(true), { timeout: 10_000 })
   const state = JSON.parse(readFileSync(statePath, 'utf8')) as { port: number }
   expect(state.port).not.toBe(5180)
   const health = await fetch('http://127.0.0.1:' + state.port + '/_carry_/health')
@@ -54,40 +39,30 @@ it('falls back to a system port when the default 5180 is busy', async () => {
   expect((await health.json()).port).toBe(state.port)
 })
 
+async function expectFailure(args: readonly string[], message: string) {
+  const cwd = tempProject()
+  await expect(promisify(execFile)(process.execPath, [cli, ...args], {
+    cwd, timeout: 5000, windowsHide: true,
+  })).rejects.toMatchObject({ code: 1, stderr: expect.stringContaining(message) })
+  expect(existsSync(join(cwd, '.carry-preview', 'state.json'))).toBe(false)
+}
+
 it('fails clearly when an explicit port is busy', async () => {
-  const { port: upstreamPort } = await fixture.ready
-  const dir = mkdtempSync(join(tmpdir(), 'carry-port-explicit-'))
-  const child = spawn(
-    process.execPath,
-    [join(process.cwd(), 'bin', 'carry-preview.js'), String(upstreamPort), '--listen', '5180', '--tunnel', 'off', '--quiet', '--dir', dir],
-    { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] },
-  )
-  children.push(child)
-  let stderr = ''
-  child.stderr?.setEncoding('utf8')
-  child.stderr?.on('data', (chunk: string) => {
-    stderr += chunk
-  })
-  const code = await new Promise<number | null>((resolve) => child.on('exit', resolve))
-  expect(code).toBe(1)
-  expect(stderr).toContain('已被占用')
+  const { port } = await fixture.ready
+  await expectFailure([String(port), '--listen', '5180', '--tunnel', 'off'], '已被占用')
 })
 
-it('rejects a listener port outside the TCP range', async () => {
-  const { port: upstreamPort } = await fixture.ready
-  const child = spawn(
-    process.execPath,
-    [join(process.cwd(), 'bin', 'carry-preview.js'), String(upstreamPort), '--listen', '70000'],
-    { cwd: process.cwd(), stdio: ['ignore', 'ignore', 'pipe'] },
-  )
-  children.push(child)
-  let stderr = ''
-  child.stderr?.setEncoding('utf8')
-  child.stderr?.on('data', (chunk: string) => {
-    stderr += chunk
-  })
-  const code = await new Promise<number | null>((resolve) => child.on('exit', resolve))
+it.each([
+  [['5173', '--listen', '70000'], '监听端口必须在 0 到 65535 之间'],
+  [['5173', '--dir'], '--dir'],
+  [['5173', '--upstream'], '--upstream'],
+  [['5173', '5174'], '需要一个上游端口'],
+  [['5173', '--upstream', 'http://localhost'], '--upstream'],
+] as const)('rejects invalid arguments %j', (args, message) => expectFailure(args, message))
 
-  expect(code).toBe(1)
-  expect(stderr).toContain('监听端口必须在 0 到 65535 之间')
+it('checks the upstream before starting a manual preview', async () => {
+  const offline = startDevServer()
+  const { port } = await offline.ready
+  await offline.close()
+  await expectFailure([String(port), '--tunnel', 'off'], '请先启动本地开发服务')
 })

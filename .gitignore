@@ -2,3 +2,6 @@ node_modules/
 dist/
 *.tgz
 .carry-preview/
+test-results/
+playwright-report/
+.carry-test-*/

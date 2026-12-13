@@ -1,176 +1,90 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import QRCode from 'qrcode'
-import { createToken } from './auth.js'
-import { createCarryServer, listen } from './server.js'
-import { Store } from './store.js'
-import { lanAddresses, openPublic, qrAddress, type TunnelChoice } from './tunnel.js'
+import { join, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
+import { handleExit, Previews } from './preview.js'
+import { connection, terminalQr } from './qr.js'
+import { STATE_DIR_NAME } from './store.js'
 import { VERSION } from './version.js'
 
-const DEFAULT_LISTEN_PORT = 5180
+const USAGE = `carry-preview <upstream-port> [options]
+carry-preview mcp                            启动 MCP stdio 服务
 
-interface Options {
-  upstream: number
-  upstreamHost: string
-  listenPort: number
-  /** Only then is a busy port an error instead of a reason to pick another one. */
-  listenPortExplicit: boolean
-  tunnel: TunnelChoice
-  dir?: string
-  quiet: boolean
-}
+  同网预览示例    carry-preview 5173 --tunnel off
 
-const USAGE = [
-  'carry-preview <upstream-port> [options]',
-  'carry-preview mcp                    # 以 MCP stdio 服务运行（给编码 Agent 用）',
-  '',
-  '  手机打开本地开发页面，戳一下错位元素，批注经 MCP 交给编码 Agent。',
-  '',
-  '  --listen <port>                            本服务端口（默认 5180，占用则随机）',
-  '  --tunnel auto|tailscale|cloudflare|off     公网通道（默认 auto）',
-  '  --upstream <host>                          上游主机（默认 127.0.0.1）',
-  '  --dir <path>                               状态目录（默认 <cwd>/.carry-preview）',
-  '  --quiet                                    不打印二维码',
-].join('\n')
+  --listen <port>                            监听端口（默认 5180，占用则随机）
+  --tunnel auto|tailscale|cloudflare|off     公网通道（默认 auto）
+  --upstream <host>                          上游主机（默认 127.0.0.1）
+  --dir <path>                               状态目录（默认 <cwd>/.carry-preview）
+  --quiet                                    省略终端二维码
+  -v, --version                              显示版本号
+  -h, --help                                 显示帮助`
 
-function fail(message: string): never {
-  process.stderr.write(message + '\n')
-  process.exit(1)
-}
-
-function parse(argv: string[]): Options {
-  const options: Options = {
-    upstream: 0,
-    upstreamHost: '127.0.0.1',
-    listenPort: DEFAULT_LISTEN_PORT,
-    listenPortExplicit: false,
-    tunnel: 'auto',
-    quiet: false,
-  }
-  for (let index = 0; index < argv.length; index++) {
-    const arg = argv[index]
-    if (arg === undefined) continue
-    if (arg === '--help' || arg === '-h') {
-      process.stdout.write(USAGE + '\n')
-      process.exit(0)
-    }
-    if (arg === '--quiet') {
-      options.quiet = true
-      continue
-    }
-    if (arg === '--listen' || arg === '--port') {
-      options.listenPort = Number(argv[++index])
-      options.listenPortExplicit = true
-      continue
-    }
-    if (arg === '--tunnel') {
-      const value = argv[++index]
-      if (value !== 'auto' && value !== 'tailscale' && value !== 'cloudflare' && value !== 'off') {
-        fail('未知的 --tunnel 值：' + String(value))
-      }
-      options.tunnel = value
-      continue
-    }
-    if (arg === '--upstream') {
-      options.upstreamHost = argv[++index] ?? '127.0.0.1'
-      continue
-    }
-    if (arg === '--dir') {
-      options.dir = argv[++index]
-      continue
-    }
-    if (arg.startsWith('-')) fail('未知参数：' + arg)
-    options.upstream = Number(arg)
-  }
-  if (!Number.isInteger(options.upstream) || options.upstream <= 0 || options.upstream > 65535) {
-    fail('需要一个上游端口，例如：carry-preview 5173')
-  }
-  if (!Number.isInteger(options.listenPort) || options.listenPort < 0 || options.listenPort > 65535) {
-    fail('监听端口必须在 0 到 65535 之间。')
-  }
-  return options
-}
-
-function readOverlay(): string {
-  const candidates = [new URL('./overlay.js', import.meta.url), new URL('../dist/overlay.js', import.meta.url)]
-  for (const url of candidates) {
-    try {
-      return readFileSync(url, 'utf8')
-    } catch {
-      continue
-    }
-  }
-  fail('缺少批注脚本产物 dist/overlay.js，请先构建：npm run build')
-}
-
-async function main(): Promise<void> {
-  const options = parse(process.argv.slice(2))
-  const dir = options.dir ? resolve(options.dir) : resolve(process.cwd(), '.carry-preview')
-  const store = new Store(dir)
-  const token = createToken()
-  const log = (message: string) => process.stdout.write('  ' + message + '\n')
-  const lan = lanAddresses()
-
-  const server = createCarryServer({
-    upstreamPort: options.upstream,
-    upstreamHost: options.upstreamHost,
-    listenPort: options.listenPort,
-    token,
-    store,
-    overlayScript: readOverlay(),
-    version: VERSION,
-    localHosts: new Set(['localhost', '127.0.0.1', '::1', ...lan]),
-    log,
+function parse() {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      help: { type: 'boolean', short: 'h' },
+      version: { type: 'boolean', short: 'v' },
+      quiet: { type: 'boolean' },
+      listen: { type: 'string' },
+      port: { type: 'string' },
+      tunnel: { type: 'string', default: 'auto' },
+      upstream: { type: 'string', default: '127.0.0.1' },
+      dir: { type: 'string', default: STATE_DIR_NAME },
+    },
   })
-  let port: number
-  try {
-    port = await listen(server, options.listenPort)
-  } catch (error) {
-    const busy = (error as NodeJS.ErrnoException).code === 'EADDRINUSE'
-    if (!busy) throw error
-    if (options.listenPortExplicit) {
-      fail('端口 ' + options.listenPort + ' 已被占用，请换一个：--listen <port>')
-    }
-    log('端口 ' + options.listenPort + ' 被占用，改用系统分配的端口')
-    port = await listen(server, 0)
+  if (values.help || values.version) {
+    console.log(values.help ? USAGE : VERSION)
+    return
   }
-  const localUrl = 'http://127.0.0.1:' + port + '/?k=' + token
-  const lanUrls = lan.map((address) => 'http://' + address + ':' + port + '/?k=' + token)
-
-  const tunnel = await openPublic({ port, token, choice: options.tunnel, log })
-  const publicUrl = tunnel ? tunnel.url + '/?k=' + token : undefined
-  const urls = { local: localUrl, lan: lanUrls, ...(publicUrl ? { public: publicUrl } : {}) }
-  store.writeState({ v: 1, port, upstream: options.upstream, token, startedAt: Date.now(), pid: process.pid, urls })
-  store.session({ cwd: process.cwd(), upstream: options.upstream, cmd: process.argv.slice(2).join(' ') })
-
-  process.stdout.write('\n  carry-preview ' + VERSION + ' · 真机预览已启动\n')
-  process.stdout.write('  上游    http://' + options.upstreamHost + ':' + options.upstream + '\n')
-  if (lanUrls[0]) process.stdout.write('  局域网  ' + lanUrls[0] + '\n')
-  if (!lanUrls.length && !publicUrl) {
-    log('未检测到可供手机访问的 Wi-Fi 或有线网卡；二维码仅能在本机使用。')
+  const port = positionals[0]
+  if (positionals.length !== 1 || !port || !/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
+    throw new Error('需要一个上游端口，例如 carry-preview 5173 --tunnel off')
   }
-  process.stdout.write('  本机    ' + localUrl + '\n')
-  if (publicUrl) process.stdout.write('  公网    ' + publicUrl + '\n')
-  process.stdout.write('  批注    ' + store.eventsPath + '\n')
-  process.stdout.write('  MCP     carry-preview mcp\n\n')
-
-  if (!options.quiet) {
-    const primary = qrAddress(publicUrl, lanUrls, localUrl)
-    process.stdout.write((await QRCode.toString(primary, { type: 'terminal', small: true })) + '\n')
+  const listen = values.listen ?? values.port
+  if (listen !== undefined && (!/^\d+$/.test(listen) || Number(listen) > 65535)) {
+    throw new Error('监听端口必须在 0 到 65535 之间。')
   }
-
-  const shutdown = async () => {
-    process.stdout.write('\n  正在关闭…\n')
-    try {
-      await tunnel?.stop()
-    } catch (error) {
-      log('公网通道关闭失败：' + (error instanceof Error ? error.message : String(error)))
-    }
-    server.close()
-    process.exit(0)
+  const { tunnel, upstream, dir } = values
+  if (tunnel !== 'auto' && tunnel !== 'tailscale' && tunnel !== 'cloudflare' && tunnel !== 'off') {
+    throw new Error('未知的 --tunnel 值 ' + tunnel)
   }
-  process.once('SIGINT', () => void shutdown())
-  process.once('SIGTERM', () => void shutdown())
+  if (!dir.trim()) throw new Error('--dir 需要一个状态目录。')
+  if (!upstream || /[\s\\/?#@]/.test(upstream)) throw new Error('--upstream 只接受主机名或 IP 地址。')
+  const host = upstream.includes(':') && !upstream.startsWith('[') ? '[' + upstream + ']' : upstream
+  return {
+    dir: resolve(dir), upstream: new URL('http://' + host + ':' + port),
+    listenPort: listen === undefined ? undefined : Number(listen), tunnel, quiet: values.quiet,
+  } as const
 }
 
-await main()
+async function main() {
+  const options = parse()
+  if (!options) return
+  const { dir, upstream, quiet, ...settings } = options
+  const log = (message: string) => console.log('  ' + message)
+  const previews = new Previews()
+  handleExit(previews)
+  try {
+    const state = await previews.start({ dir, upstream, ...settings, log })
+    const { url, hint, qrPage, warning } = connection(state, settings.tunnel)
+    log('carry-preview ' + VERSION + (state.pid === process.pid ? ' · 真机预览已启动' : ' · 复用已有预览'))
+    log('上游    ' + upstream.origin)
+    for (const address of state.urls.lan) log('局域网  ' + address)
+    log('本机    ' + state.urls.local)
+    if (state.urls.public && settings.tunnel !== 'off') log('公网    ' + state.urls.public)
+    if (url) log('扫码页  ' + qrPage)
+    log('批注    ' + join(dir, 'events.jsonl'))
+    log('MCP     carry-preview mcp')
+    if (warning) log(warning)
+    log(hint)
+    if (url && !quiet) process.stdout.write(await terminalQr(url) + '\n')
+  } catch (error) {
+    await previews.close()
+    throw error
+  }
+}
+
+main().catch((error: Error) => {
+  console.error(error.message)
+  process.exitCode = 1
+})

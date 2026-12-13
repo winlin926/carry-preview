@@ -23,16 +23,12 @@ export interface ProxyOptions {
   log: (message: string) => void
 }
 
-function authorityOf(options: ProxyOptions): string {
-  return (options.upstreamHost ?? '127.0.0.1') + ':' + options.upstreamPort
+export function authorityOf(options: ProxyOptions): string {
+  const host = options.upstreamHost ?? '127.0.0.1'
+  return (host.includes(':') ? '[' + host + ']' : host) + ':' + options.upstreamPort
 }
 
-/**
- * Headers for the leg to the dev server.
- *
- * Host and Origin are rewritten to the upstream authority: Vite's allowedHosts, Next's dev origin checks
- * and every DNS-rebinding guard reject a tunnel hostname, and this proxy is the one place that can hide it.
- */
+// Dev servers expect Host and Origin to match their own origin.
 function upstreamHeaders(req: IncomingMessage, options: ProxyOptions): Record<string, string | string[]> {
   const authority = authorityOf(options)
   const headers: Record<string, string | string[]> = {}
@@ -95,14 +91,13 @@ function upstreamFailure(res: ServerResponse, status: number, message: string): 
     '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<body style="font:16px/1.6 -apple-system,system-ui,sans-serif;padding:32px;color:#111;background:#fff">' +
     '<h1 style="font-size:18px">carry-preview</h1><p>' + message + '</p>' +
-    '<p style="color:#666">Start the dev server, then reload this page.</p></body>'
+    '<p style="color:#666">请先启动本地开发服务，然后刷新页面。</p></body>'
   res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
   res.end(html)
 }
 
 export function forward(req: IncomingMessage, res: ServerResponse, options: ProxyOptions): void {
-  let upstream: ClientRequest
-  upstream = httpRequest(
+  const upstream: ClientRequest = httpRequest(
     {
       hostname: options.upstreamHost ?? '127.0.0.1',
       port: options.upstreamPort,
@@ -111,6 +106,7 @@ export function forward(req: IncomingMessage, res: ServerResponse, options: Prox
       headers: upstreamHeaders(req, options),
     },
     (incoming) => {
+      incoming.on('error', () => upstreamFailure(res, 502, '本地开发服务在响应中途断开了。'))
       const status = incoming.statusCode ?? 502
       const type = String(incoming.headers['content-type'] ?? '')
       const encoding = String(incoming.headers['content-encoding'] ?? '').toLowerCase()
@@ -180,10 +176,9 @@ export function forward(req: IncomingMessage, res: ServerResponse, options: Prox
         res.writeHead(status, headers)
         res.end(html)
       })
-      incoming.on('error', () => upstreamFailure(res, 502, '本地开发服务在响应中途断开了。'))
     },
   )
-  upstream.on('error', () => upstreamFailure(res, 502, '连不上本地开发服务（127.0.0.1:' + options.upstreamPort + '）。'))
+  upstream.on('error', () => upstreamFailure(res, 502, '连不上本地开发服务（' + authorityOf(options) + '）。'))
   upstream.setTimeout(120_000, () => upstream.destroy())
   upstream.once('response', () => upstream.setTimeout(0))
   req.once('aborted', () => upstream.destroy())

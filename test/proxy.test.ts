@@ -3,9 +3,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest'
 import { createCarryServer, listen } from '../src/server.js'
 import { Store } from '../src/store.js'
 import { startDevServer } from './fixtures/dev-server.mjs'
-import { mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { tempProject } from './helpers.js'
 
 interface Reply {
   status: number
@@ -42,9 +40,8 @@ beforeAll(async () => {
   upstreamPort = ready.port
   server = createCarryServer({
     upstreamPort,
-    listenPort: 0,
     token: 'test-token',
-    store: new Store(mkdtempSync(join(tmpdir(), 'carry-'))),
+    store: new Store(tempProject()),
     overlayScript: 'window.__carryTest = 1',
     version: '0.0.0-test',
     localHosts: new Set(['127.0.0.1', 'localhost']),
@@ -54,7 +51,7 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  server.close()
+  await server.shutdown()
   await dev.close()
 })
 
@@ -105,13 +102,13 @@ it('refuses a tunnel host without the token', async () => {
 it('accepts a tunnel host once the token is presented, then sets the cookie', async () => {
   const reply = await call(port, '/?k=test-token', { host: 'demo.trycloudflare.com' })
   expect(reply.status).toBe(302)
-  expect(String(reply.headers['set-cookie'])).toContain('carry=test-token')
+  expect(String(reply.headers['set-cookie'])).toContain('carry_preview_' + port + '=test-token')
 })
 
 it('replaces an expired browser cookie when a new QR link is scanned', async () => {
-  const reply = await call(port, '/?k=test-token', { host: 'demo.trycloudflare.com', cookie: 'carry=previous-session' })
+  const reply = await call(port, '/?k=test-token', { host: 'demo.trycloudflare.com', cookie: 'carry_preview_' + port + '=previous-session' })
   expect(reply.status).toBe(302)
-  expect(String(reply.headers['set-cookie'])).toContain('carry=test-token')
+  expect(String(reply.headers['set-cookie'])).toContain('carry_preview_' + port + '=test-token')
 })
 
 it('proxies a WebSocket upgrade', async () => {
@@ -146,4 +143,14 @@ it('rewrites a loopback redirect into a relative location', async () => {
   const reply = await call(port, '/redirect')
   expect(reply.status).toBe(302)
   expect(reply.headers.location).toBe('/next?x=1')
+})
+
+it('keeps browser credentials separate across ports and strips them upstream', async () => {
+  const host = 'demo.trycloudflare.com'
+  const other = 'carry_preview_9999=test-token'
+  expect((await call(port, '/', { host, cookie: other })).status).toBe(401)
+  const cookie = other + '; user=demo; carry_preview_' + port + '=test-token'
+  expect((await call(port, '/', { host, cookie })).status).toBe(200)
+  expect(dev.requests.at(-1)?.cookie).toBe('user=demo')
+  expect((await call(port, '/_carry_/qr', { host, cookie })).status).toBe(401)
 })

@@ -1,7 +1,10 @@
 import { randomBytes } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 
-export const COOKIE_NAME = 'carry'
+function cookieName(port: number): string {
+  return 'carry_preview_' + port
+}
+
 export const TOKEN_HEADER = 'x-carry-token'
 
 export function createToken(): string {
@@ -18,29 +21,32 @@ export function hostnameOf(req: IncomingMessage): string {
   return (at > 0 ? host.slice(0, at) : host).replace(/^\[|\]$/g, '').toLowerCase()
 }
 
-/**
- * A request that came in directly from this computer, not through a tunnel.
- *
- * A cloudflared quick tunnel connects from 127.0.0.1 too, so the Host header has to agree before the
- * token can be skipped; otherwise a public tunnel URL would be wide open.
- */
+// Both tunnel clients can connect from loopback. Check the destination host as well.
 export function isDirect(req: IncomingMessage, localHosts: Set<string>): boolean {
-  return isLoopback(req.socket.remoteAddress) && localHosts.has(hostnameOf(req))
+  return isLoopback(req.socket.remoteAddress) && localHosts.has(hostnameOf(req)) &&
+    !['forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'cf-ray'].some((key) => key in req.headers)
 }
 
-export function presentedToken(req: IncomingMessage, query?: URLSearchParams): string | undefined {
+export function presentedToken(req: IncomingMessage): string | undefined {
   const header = req.headers[TOKEN_HEADER]
   if (typeof header === 'string' && header) return header
-  const key = query?.get('k')
-  if (key) return key
+  const name = cookieName(req.socket.localPort!)
   const cookie = String(req.headers.cookie ?? '')
     .split(';')
     .map((part) => part.trim())
-    .find((part) => part.startsWith(COOKIE_NAME + '='))
-  if (cookie) return cookie.slice(COOKIE_NAME.length + 1)
+    .find((part) => part.startsWith(name + '='))
+  if (cookie) return cookie.slice(name.length + 1)
   return undefined
 }
 
-export function cookieHeader(token: string, secure: boolean): string {
-  return COOKIE_NAME + '=' + token + '; Path=/; HttpOnly; SameSite=Lax' + (secure ? '; Secure' : '')
+export function cookieHeader(port: number, token: string, secure: boolean): string {
+  return cookieName(port) + '=' + token + '; Path=/; HttpOnly; SameSite=Lax' + (secure ? '; Secure' : '')
+}
+
+export function stripPreviewHeaders(req: IncomingMessage): void {
+  delete req.headers[TOKEN_HEADER]
+  const cookies = req.headers.cookie?.split(';').map((part) => part.trim())
+    .filter((part) => !/^carry_preview_\d+=/.test(part)).join('; ')
+  if (cookies) req.headers.cookie = cookies
+  else delete req.headers.cookie
 }

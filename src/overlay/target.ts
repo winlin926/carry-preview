@@ -16,7 +16,7 @@ function nthOfType(element: Element): string {
 export function selectorFor(element: Element): string {
   if (element.id && ID_PATTERN.test(element.id)) return '#' + element.id
   const testId = element.getAttribute('data-testid')
-  if (testId) return '[data-testid="' + testId + '"]'
+  if (testId) return '[data-testid="' + CSS.escape(testId) + '"]'
   const parts: string[] = []
   let current: Element | null = element
   for (let depth = 0; current && depth < 5; depth++) {

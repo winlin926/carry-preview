@@ -30,13 +30,6 @@ interface XhrMeta {
   started: number
 }
 
-type XhrOpen = (this: XMLHttpRequest, method: string, url: string, isAsync?: boolean) => void
-type XhrSend = (this: XMLHttpRequest, body?: Document | XMLHttpRequestBodyInit | null) => void
-
-/**
- * Records the console noise a phone browser cannot show and the requests that failed.
- * Bounded, because this rides along with every annotation.
- */
 export function installCollectors(win: Window & typeof globalThis): Collector {
   const consoleEntries: ConsoleEntry[] = []
   const networkEntries: NetworkEntry[] = []
@@ -84,30 +77,26 @@ export function installCollectors(win: Window & typeof globalThis): Collector {
   const Xhr = win.XMLHttpRequest
   if (Xhr) {
     const meta = new WeakMap<XMLHttpRequest, XhrMeta>()
-    const nativeOpen = Xhr.prototype.open as unknown as XhrOpen
-    const nativeSend = Xhr.prototype.send as unknown as XhrSend
-    Xhr.prototype.open = function open(this: XMLHttpRequest, method: string, url: string, isAsync?: boolean) {
-      meta.set(this, { method, url: String(url), started: 0 })
-      nativeOpen.call(this, method, url, isAsync)
-    } as typeof Xhr.prototype.open
-    Xhr.prototype.send = function send(this: XMLHttpRequest, body?: Document | XMLHttpRequestBodyInit | null) {
-      const entry = meta.get(this)
-      if (entry && !entry.url.includes(RESERVED_PATH)) {
-        entry.started = Date.now()
+    const { open, send } = Xhr.prototype
+    Xhr.prototype.open = function (this: XMLHttpRequest, method: string, url: string | URL, ...args: unknown[]) {
+      Reflect.apply(open, this, [method, url, ...args])
+      if (!meta.has(this)) {
         this.addEventListener('loadend', () => {
-          if (this.status === 0 || this.status >= 400) {
-            push(networkEntries, {
-              method: entry.method,
-              url: entry.url.slice(0, 400),
-              status: this.status,
-              ok: false,
-              ms: Date.now() - entry.started,
-            })
-          }
+          const entry = meta.get(this)!
+          if (entry.url.includes(RESERVED_PATH) || (this.status > 0 && this.status < 400)) return
+          push(networkEntries, {
+            method: entry.method, url: entry.url.slice(0, 400), status: this.status,
+            ok: false, ms: Date.now() - entry.started,
+          })
         })
       }
-      nativeSend.call(this, body)
-    } as typeof Xhr.prototype.send
+      meta.set(this, { method, url: String(url), started: 0 })
+    }
+    Xhr.prototype.send = function (body) {
+      const entry = meta.get(this)
+      if (entry) entry.started = Date.now()
+      send.call(this, body)
+    }
   }
 
   return { console: () => [...consoleEntries], network: () => [...networkEntries] }

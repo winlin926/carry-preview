@@ -1,19 +1,21 @@
 import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
-import type { Duplex } from 'node:stream'
-import { cookieHeader, isDirect, presentedToken } from './auth.js'
+import type { Socket } from 'node:net'
+import { cookieHeader, isDirect, presentedToken, stripPreviewHeaders } from './auth.js'
 import { OVERLAY_PATH, RESERVED_PREFIX } from './inject.js'
 import { forward } from './proxy.js'
 import { upgrade } from './ws.js'
 import type { Store } from './store.js'
-import type { ConsoleEntry, FeedbackRecord, NetworkEntry, TargetInfo } from './types.js'
+import { feedbackFrom, requestIdOf } from './feedback.js'
+import { QR_PATH } from './qr.js'
 
 const BODY_LIMIT = 256 * 1024
 
 export interface ServerOptions {
   upstreamPort: number
   upstreamHost?: string
-  listenPort: number
+  startedAt?: number
+  qrPage?: (lanOnly: boolean) => Promise<string>
   token: string
   store: Store
   overlayScript: string
@@ -27,99 +29,40 @@ function json(res: ServerResponse, status: number, value: unknown): void {
   res.end(JSON.stringify(value))
 }
 
-function text(value: unknown, limit: number): string {
-  return typeof value === 'string' ? value.slice(0, limit) : ''
-}
-
-function round(value: unknown): number {
-  return typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : 0
-}
-
-function readBody(req: IncomingMessage): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = []
-    let size = 0
-    req.on('data', (chunk: Buffer) => {
-      size += chunk.length
-      if (size > BODY_LIMIT) {
-        reject(new Error('请求过大'))
-        req.destroy()
-        return
-      }
-      chunks.push(chunk)
-    })
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
-    req.on('error', reject)
-  })
-}
-
-function targetFrom(value: unknown): TargetInfo {
-  const raw = (value ?? {}) as Record<string, unknown>
-  const classes = Array.isArray(raw.classes) ? raw.classes.filter((item) => typeof item === 'string').slice(0, 8) : []
-  return {
-    selector: text(raw.selector, 300),
-    tag: text(raw.tag, 40),
-    id: text(raw.id, 80) || undefined,
-    classes: classes as string[],
-    text: text(raw.text, 200),
-    outerHTML: text(raw.outerHTML, 400),
-  }
-}
-
-function consoleFrom(value: unknown): ConsoleEntry[] {
-  if (!Array.isArray(value)) return []
-  return value.slice(0, 20).map((item) => {
-    const raw = (item ?? {}) as Record<string, unknown>
-    return { level: text(raw.level, 20), text: text(raw.text, 500), at: round(raw.at) }
-  })
-}
-
-function networkFrom(value: unknown): NetworkEntry[] {
-  if (!Array.isArray(value)) return []
-  return value.slice(0, 20).map((item) => {
-    const raw = (item ?? {}) as Record<string, unknown>
-    return {
-      method: text(raw.method, 10),
-      url: text(raw.url, 400),
-      status: round(raw.status),
-      ok: raw.ok === true,
-      ms: round(raw.ms),
+async function receiveFeedback(
+  req: IncomingMessage,
+  res: ServerResponse,
+  options: ServerOptions,
+  receipts: Map<string, string>,
+): Promise<void> {
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    size += chunk.length
+    if (size > BODY_LIMIT) {
+      req.resume()
+      return json(res, 413, { error: 'too large' })
     }
-  })
-}
-
-/** Keep only the fields of window.visualViewport that mean something numerically. */
-function visualFrom(value: unknown): { visual?: { w: number; h: number; offsetTop: number; scale: number } } {
-  if (!value || typeof value !== 'object') return {}
-  const raw = value as Record<string, unknown>
-  const scale = typeof raw.scale === 'number' && Number.isFinite(raw.scale) && raw.scale > 0 ? raw.scale : 1
-  return { visual: { w: round(raw.w), h: round(raw.h), offsetTop: round(raw.offsetTop), scale } }
-}
-
-function feedbackFrom(raw: Record<string, unknown>): FeedbackRecord {
-  const viewport = (raw.viewport ?? {}) as Record<string, unknown>
-  const safe = (viewport.safeArea ?? {}) as Record<string, unknown>
-  const rect = (raw.rect ?? {}) as Record<string, unknown>
-  return {
-    type: 'feedback',
-    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-    at: Date.now(),
-    url: text(raw.url, 600),
-    note: text(raw.note, 2000),
-    target: targetFrom(raw.target),
-    rect: { x: round(rect.x), y: round(rect.y), w: round(rect.w), h: round(rect.h) },
-    viewport: {
-      w: round(viewport.w),
-      h: round(viewport.h),
-      dpr: typeof viewport.dpr === 'number' ? viewport.dpr : 0,
-      safeArea: { t: round(safe.t), r: round(safe.r), b: round(safe.b), l: round(safe.l) },
-      viewportFit: viewport.viewportFit === true,
-      ...visualFrom(viewport.visual),
-    },
-    console: consoleFrom(raw.console),
-    network: networkFrom(raw.network),
-    ua: text(raw.ua, 300),
+    chunks.push(chunk)
   }
+  let raw: unknown
+  try {
+    raw = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  } catch {
+    return json(res, 400, { error: 'invalid json' })
+  }
+  const key = requestIdOf(raw)
+  if (key && receipts.has(key)) return json(res, 200, { id: receipts.get(key) })
+  const record = feedbackFrom(raw)
+  if (!record) return json(res, 400, { error: 'missing target selector' })
+  options.store.append(record)
+  // A mobile connection can drop after the append but before the response arrives.
+  if (key) {
+    receipts.set(key, record.id)
+    if (receipts.size > 256) receipts.delete(receipts.keys().next().value!)
+  }
+  options.log('收到手机批注 ' + record.id + ' · ' + record.target.selector)
+  json(res, 200, { id: record.id })
 }
 
 function deny(res: ServerResponse): void {
@@ -131,89 +74,89 @@ function deny(res: ServerResponse): void {
   )
 }
 
-/** The token gate: a tunnel request needs the cookie or the query key, a direct one does not. */
-function admit(req: IncomingMessage, url: URL, options: ServerOptions): 'ok' | 'redirect' | 'deny' {
-  if (isDirect(req, options.localHosts)) return 'ok'
-  const presented = presentedToken(req, url.searchParams)
-  if (presented !== options.token) return 'deny'
-  return url.searchParams.has('k') ? 'redirect' : 'ok'
+function requestUrl(req: IncomingMessage): URL | undefined {
+  try {
+    return new URL(req.url ?? '/', 'http://carry.local')
+  } catch {
+    return undefined
+  }
 }
 
-export function createCarryServer(options: ServerOptions): Server {
-  const proxyOptions = {
-    upstreamPort: options.upstreamPort,
-    ...(options.upstreamHost ? { upstreamHost: options.upstreamHost } : {}),
-    log: options.log,
-  }
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1'])
 
+export function createCarryServer(options: ServerOptions) {
+  const sockets = new Set<Socket>()
+  const receipts = new Map<string, string>()
   const server = createServer((req, res) => {
-    const url = new URL(req.url ?? '/', 'http://carry.local')
+    handle(req, res).catch((error) => {
+      options.log(String(error))
+      if (!res.headersSent) json(res, 500, { error: 'preview unavailable' })
+      else res.destroy()
+    })
+  })
 
-    if (url.pathname === OVERLAY_PATH) {
-      if (admit(req, url, options) !== 'ok') return deny(res)
-      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' })
-      res.end(options.overlayScript)
+  async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const url = requestUrl(req)
+    if (!url) return json(res, 400, { error: 'invalid URL' })
+    if (url.pathname === QR_PATH) {
+      if (!isDirect(req, LOOPBACK) || !options.qrPage) return deny(res)
+      const html = await options.qrPage(url.searchParams.get('lan') === '1')
+      res.writeHead(200, {
+        'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
+        'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY',
+      })
+      res.end(html)
       return
     }
-    if (url.pathname.startsWith(RESERVED_PREFIX)) {
-      if (admit(req, url, options) !== 'ok') return deny(res)
-      if (url.pathname === '/_carry_/health') {
-        const address = server.address()
-        const port = typeof address === 'object' && address ? address.port : options.listenPort
-        json(res, 200, { ok: true, version: options.version, upstream: options.upstreamPort, port })
-        return
-      }
-      if (url.pathname === '/_carry_/feedback' && req.method === 'POST') {
-        readBody(req).then(
-          (body) => {
-            let raw: unknown
-            try {
-              raw = JSON.parse(body || '{}')
-            } catch {
-              json(res, 400, { error: 'invalid json' })
-              return
-            }
-            const record = feedbackFrom((raw ?? {}) as Record<string, unknown>)
-            options.store.append(record)
-            options.log('收到手机批注 ' + record.id + ' · ' + (record.target.selector || 'unknown'))
-            json(res, 200, { id: record.id })
-          },
-          () => json(res, 413, { error: 'too large' }),
-        )
-        return
-      }
-      json(res, 404, { error: 'not found' })
-      return
-    }
-
-    const verdict = admit(req, url, options)
-    if (verdict === 'deny') return deny(res)
-    if (verdict === 'redirect') {
-      const target = new URL(url)
-      target.searchParams.delete('k')
-      const secure = req.headers['x-forwarded-proto'] === 'https'
+    const port = req.socket.localPort!
+    if (url.searchParams.get('k') === options.token) {
+      url.searchParams.delete('k')
       res.writeHead(302, {
-        location: target.pathname + target.search,
-        'set-cookie': cookieHeader(options.token, secure),
-        'cache-control': 'no-store',
+        location: url.pathname.replace(/^\/+/, '/') + url.search,
+        'set-cookie': cookieHeader(port, options.token, req.headers['x-forwarded-proto'] === 'https'),
+        'cache-control': 'no-store', 'referrer-policy': 'no-referrer',
       })
       res.end()
       return
     }
-    forward(req, res, proxyOptions)
-  })
-
-  server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
-    const url = new URL(req.url ?? '/', 'http://carry.local')
-    if (url.pathname.startsWith(RESERVED_PREFIX) || admit(req, url, options) !== 'ok') {
-      socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n')
-      socket.destroy()
+    if (!isDirect(req, options.localHosts) && presentedToken(req) !== options.token) return deny(res)
+    if (url.pathname === OVERLAY_PATH) {
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' })
+      res.end(options.overlayScript)
       return
     }
-    upgrade(req, socket, head, proxyOptions)
+    if (url.pathname === '/_carry_/health') {
+      return json(res, 200, { ok: true, version: options.version, startedAt: options.startedAt, upstream: options.upstreamPort, port })
+    }
+    if (url.pathname === '/_carry_/feedback' && req.method === 'POST') return receiveFeedback(req, res, options, receipts)
+    if (url.pathname.startsWith(RESERVED_PREFIX)) return json(res, 404, { error: 'not found' })
+    stripPreviewHeaders(req)
+    forward(req, res, options)
+  }
+
+  server.on('connection', (socket) => {
+    sockets.add(socket)
+    socket.once('close', () => sockets.delete(socket))
+  })
+  server.on('upgrade', (req, socket, head) => {
+    const url = requestUrl(req)
+    if (!url || url.pathname.startsWith(RESERVED_PREFIX) ||
+        (!isDirect(req, options.localHosts) && presentedToken(req) !== options.token)) {
+      socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n')
+      return
+    }
+    stripPreviewHeaders(req)
+    upgrade(req, socket, head, options)
   })
 
-  return server
+  // server.closeAllConnections() excludes upgraded WebSocket connections.
+  function shutdown(): Promise<void> {
+    return new Promise((resolve) => {
+      server.close(() => resolve())
+      for (const socket of sockets) socket.destroy()
+    })
+  }
+  return Object.assign(server, { shutdown })
 }
 
 export function listen(server: Server, port: number): Promise<number> {

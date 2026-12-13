@@ -7,10 +7,11 @@
 
 ## Development
 
-- Use Node.js 20.18.1 or later and npm.
+- Use npm and Node.js ^22.18.0, ^24.11.0 or >=26.0.0 for development. Keep the installed package compatible with Node.js 20.18.1.
 - Run npm run typecheck to check TypeScript.
-- Run npm test to run unit, integration, and subprocess tests.
 - Run npm run build to produce the publishable dist output.
+- Run npm test after the build to run unit, integration, and subprocess tests.
+- Run npm run test:package to verify a clean installation. Add -- --browser to exercise it in Chromium and WebKit.
 - Run npm pack --dry-run to check the published file set.
 
 ## Runtime data

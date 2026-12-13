@@ -1,1 +1,4 @@
-export const VERSION = '0.1.0'
+import { readFileSync } from 'node:fs'
+
+const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+export const VERSION: string = manifest.version

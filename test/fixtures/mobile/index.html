@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>真机体验 · carry-preview</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <header><strong>carry-preview</strong><span id="status">连接中</span></header>
+    <h1>手机预览</h1>
+    <p>轻点悬浮球，再选择一个页面元素写下批注。</p>
+    <section>
+      <label for="message">试试软键盘</label>
+      <input id="message" placeholder="输入内容，热更新后应保留">
+      <button id="submit">提交</button>
+      <output id="count">已提交 0 次</output>
+    </section>
+    <h2>滚动与点选</h2>
+    <ol></ol>
+    <footer><button id="bottom">回到顶部</button></footer>
+  </main>
+  <script type="module">
+    const tasks = ['输入文字', '拖动悬浮球', '选中提交按钮', '展开错误详情', '写下批注', '重试发送', '检查热更新', '切换横屏', '切换深色模式', '检查底部安全区']
+    for (const task of tasks) {
+      const item = document.createElement('li')
+      item.textContent = task
+      document.querySelector('ol').append(item)
+    }
+    let count = 0
+    document.querySelector('#submit').onclick = () => {
+      document.querySelector('#count').textContent = '已提交 ' + ++count + ' 次'
+    }
+    document.querySelector('#bottom').onclick = () => window.scrollTo(0, 0)
+    const response = await fetch('/api/missing', { method: 'POST' })
+    if (!response.ok) console.error('验收示例 · 请求失败', response.status)
+    document.querySelector('#status').textContent = '已连接'
+  </script>
+</body>
+</html>

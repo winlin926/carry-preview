@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, realpathSync, statSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import type { AckRecord, EventRecord, FeedbackRecord, SessionRecord, StateFile } from './types.js'
 
@@ -41,14 +41,15 @@ export class Store {
     }
   }
 
-  /** Every parseable line; a torn write from a crash is skipped instead of failing the read. */
+  // Ignore incomplete lines left by interrupted writes.
   readAll(): EventRecord[] {
     if (!existsSync(this.eventsPath)) return []
     const records: EventRecord[] = []
     for (const line of readFileSync(this.eventsPath, 'utf8').split('\n')) {
       if (!line.trim()) continue
       try {
-        records.push(JSON.parse(line) as EventRecord)
+        const record = JSON.parse(line) as EventRecord
+        if (record?.type) records.push(record)
       } catch {
         continue
       }
@@ -64,6 +65,14 @@ export class Store {
       else if (record.type === 'ack') resolved.add(record.id)
     }
     return { items, resolved }
+  }
+
+  resolveFeedback(ids: string[]): number {
+    const { items, resolved } = this.feedback()
+    const known = new Set(items.map((item) => item.id))
+    const fresh = [...new Set(ids)].filter((id) => known.has(id) && !resolved.has(id))
+    for (const id of fresh) this.ack(id)
+    return fresh.length
   }
 
   ack(id: string): void {
@@ -88,4 +97,11 @@ export function findStateDir(start = process.cwd()): string | undefined {
     dir = parent
   }
   return undefined
+}
+
+export function stateDirectory(projectDir?: string): string {
+  if (projectDir === undefined) return resolve(findStateDir() ?? STATE_DIR_NAME)
+  const path = realpathSync.native(projectDir)
+  if (!statSync(path).isDirectory()) throw new Error('项目路径必须是目录。')
+  return join(path, STATE_DIR_NAME)
 }
