@@ -13,10 +13,13 @@ interface Reply {
   body: Buffer
 }
 
-function call(port: number, path: string, options: { host?: string; method?: string } = {}): Promise<Reply> {
+function call(port: number, path: string, options: { host?: string; method?: string; cookie?: string } = {}): Promise<Reply> {
   return new Promise((resolve, reject) => {
     const req = request(
-      { host: '127.0.0.1', port, path, method: options.method ?? 'GET', headers: { host: options.host ?? '127.0.0.1:' + port } },
+      {
+        host: '127.0.0.1', port, path, method: options.method ?? 'GET',
+        headers: { host: options.host ?? '127.0.0.1:' + port, ...(options.cookie ? { cookie: options.cookie } : {}) },
+      },
       (res) => {
         const chunks: Buffer[] = []
         res.on('data', (chunk: Buffer) => chunks.push(chunk))
@@ -101,6 +104,12 @@ it('refuses a tunnel host without the token', async () => {
 
 it('accepts a tunnel host once the token is presented, then sets the cookie', async () => {
   const reply = await call(port, '/?k=test-token', { host: 'demo.trycloudflare.com' })
+  expect(reply.status).toBe(302)
+  expect(String(reply.headers['set-cookie'])).toContain('carry=test-token')
+})
+
+it('replaces an expired browser cookie when a new QR link is scanned', async () => {
+  const reply = await call(port, '/?k=test-token', { host: 'demo.trycloudflare.com', cookie: 'carry=previous-session' })
   expect(reply.status).toBe(302)
   expect(String(reply.headers['set-cookie'])).toContain('carry=test-token')
 })

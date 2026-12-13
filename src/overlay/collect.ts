@@ -60,7 +60,7 @@ export function installCollectors(win: Window & typeof globalThis): Collector {
   const nativeFetch = win.fetch.bind(win)
   win.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const started = Date.now()
-    const method = init?.method ?? 'GET'
+    const method = init?.method ?? (input instanceof Request ? input.method : 'GET')
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     if (url.includes(RESERVED_PATH)) return nativeFetch(input, init)
     try {

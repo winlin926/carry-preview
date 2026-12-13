@@ -158,7 +158,9 @@ export function createCarryServer(options: ServerOptions): Server {
     if (url.pathname.startsWith(RESERVED_PREFIX)) {
       if (admit(req, url, options) !== 'ok') return deny(res)
       if (url.pathname === '/_carry_/health') {
-        json(res, 200, { ok: true, version: options.version, upstream: options.upstreamPort, port: options.listenPort })
+        const address = server.address()
+        const port = typeof address === 'object' && address ? address.port : options.listenPort
+        json(res, 200, { ok: true, version: options.version, upstream: options.upstreamPort, port })
         return
       }
       if (url.pathname === '/_carry_/feedback' && req.method === 'POST') {

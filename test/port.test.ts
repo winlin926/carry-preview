@@ -13,16 +13,18 @@ const children: Array<ReturnType<typeof spawn>> = []
 afterAll(async () => {
   for (const child of children) child.kill()
   await fixture.close()
-  await new Promise((resolve) => blocker.close(() => resolve(undefined)))
+  if (blocker.listening) await new Promise((resolve) => blocker.close(() => resolve(undefined)))
 })
 
-/** Occupy 5180 so the default listen port really is taken. */
-async function occupy5180(): Promise<number> {
+/** Occupy 5180 when it is free; an existing listener already provides the conflict. */
+async function occupy5180(): Promise<void> {
   await new Promise<void>((resolve, reject) => {
-    blocker.once('error', reject)
-    blocker.listen(5180, '0.0.0.0', () => resolve())
+    blocker.once('error', (error: NodeJS.ErrnoException) => {
+      if (error.code === 'EADDRINUSE') resolve()
+      else reject(error)
+    })
+    blocker.listen(5180, '0.0.0.0', resolve)
   })
-  return 5180
 }
 
 async function until(check: () => boolean, timeoutMs = 15_000): Promise<void> {
@@ -49,6 +51,7 @@ it('falls back to a system port when the default 5180 is busy', async () => {
   expect(state.port).not.toBe(5180)
   const health = await fetch('http://127.0.0.1:' + state.port + '/_carry_/health')
   expect(health.ok).toBe(true)
+  expect((await health.json()).port).toBe(state.port)
 })
 
 it('fails clearly when an explicit port is busy', async () => {
@@ -68,4 +71,23 @@ it('fails clearly when an explicit port is busy', async () => {
   const code = await new Promise<number | null>((resolve) => child.on('exit', resolve))
   expect(code).toBe(1)
   expect(stderr).toContain('已被占用')
+})
+
+it('rejects a listener port outside the TCP range', async () => {
+  const { port: upstreamPort } = await fixture.ready
+  const child = spawn(
+    process.execPath,
+    [join(process.cwd(), 'bin', 'carry-preview.js'), String(upstreamPort), '--listen', '70000'],
+    { cwd: process.cwd(), stdio: ['ignore', 'ignore', 'pipe'] },
+  )
+  children.push(child)
+  let stderr = ''
+  child.stderr?.setEncoding('utf8')
+  child.stderr?.on('data', (chunk: string) => {
+    stderr += chunk
+  })
+  const code = await new Promise<number | null>((resolve) => child.on('exit', resolve))
+
+  expect(code).toBe(1)
+  expect(stderr).toContain('监听端口必须在 0 到 65535 之间')
 })

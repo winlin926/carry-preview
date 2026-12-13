@@ -8,7 +8,7 @@ import type { StateFile } from './types.js'
 import { VERSION } from './version.js'
 
 const NO_STATE =
-  '还没找到 .carry-preview/state.json。请先在你的项目根目录运行 npx carry-preview <port> 把预览起起来，' +
+  '还没找到 .carry-preview/state.json。请先在你的项目根目录运行 carry-preview <port> 把预览起起来，' +
   '或用环境变量 CARRY_PREVIEW_DIR 指向那个 .carry-preview 目录。'
 
 interface Opened {

@@ -15,7 +15,11 @@ interface Client {
 }
 
 function startMcp(cwd: string, args = [join(process.cwd(), 'bin', 'carry-preview-mcp.js')]): Client {
-  const child = spawn(process.execPath, args, { cwd, stdio: ['pipe', 'pipe', 'ignore'] })
+  const child = spawn(process.execPath, args, {
+    cwd,
+    env: { ...process.env, CARRY_PREVIEW_DIR: join(cwd, '.carry-preview') },
+    stdio: ['pipe', 'pipe', 'ignore'],
+  })
   children.push(child)
   let buffer = ''
   const pending = new Map<number, (value: any) => void>()
@@ -122,7 +126,7 @@ it('starts without a state file and picks one up later', async () => {
 
   const empty = await client.send({ id: 2, method: 'tools/call', params: { name: 'get_mobile_feedback', arguments: {} } })
   const hint = empty.result.content[0].text as string
-  expect(hint).toContain('npx carry-preview')
+  expect(hint).toContain('carry-preview <port>')
   expect(hint).toContain('CARRY_PREVIEW_DIR')
 
   writeState(dir)

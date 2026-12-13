@@ -1,9 +1,9 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { Store } from '../src/store.js'
-import type { FeedbackRecord } from '../src/types.js'
+import type { FeedbackRecord, StateFile } from '../src/types.js'
 
 function record(id: string): FeedbackRecord {
   return {
@@ -46,4 +46,35 @@ it('keeps the gitignore marker with the log', () => {
   const store = new Store(dir)
   store.append(record('a'))
   expect(readFileSync(join(dir, '.gitignore'), 'utf8').trim()).toBe('*')
+})
+
+it('preserves feedback beyond the former rotation limit', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'carry-store-unbounded-'))
+  const store = new Store(dir)
+  for (let index = 0; index < 2000; index += 1) store.append(record(String(index).padStart(4, '0')))
+
+  expect(readFileSync(store.eventsPath, 'utf8').length).toBeGreaterThan(512 * 1024)
+  expect(store.feedback().items).toHaveLength(2000)
+  expect(store.feedback().items[0]?.id).toBe('0000')
+  expect(store.feedback().items.at(-1)?.id).toBe('1999')
+})
+
+it('replaces run state atomically without leaving temporary files', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'carry-store-state-'))
+  const store = new Store(dir)
+  const state: StateFile = {
+    v: 1,
+    port: 5181,
+    upstream: 5173,
+    token: 'next',
+    startedAt: Date.now(),
+    pid: process.pid,
+    urls: { local: 'http://127.0.0.1:5181/', lan: [] },
+  }
+
+  store.writeState({ ...state, port: 5180 })
+  store.writeState(state)
+
+  expect(store.readState()).toEqual(state)
+  expect(readdirSync(dir).sort()).toEqual(['.gitignore', 'state.json'])
 })

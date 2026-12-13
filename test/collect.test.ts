@@ -1,0 +1,16 @@
+import { expect, it } from 'vitest'
+import { installCollectors } from '../src/overlay/collect.js'
+
+it('records the method from a Request when fetch has no init options', async () => {
+  const win = {
+    console: { error() {}, warn() {} },
+    addEventListener() {},
+    fetch: async () => new Response(null, { status: 500 }),
+    XMLHttpRequest: undefined,
+  } as unknown as Window & typeof globalThis
+  const collector = installCollectors(win)
+
+  await win.fetch(new Request('https://example.test/api/checkout', { method: 'POST' }))
+
+  expect(collector.network()[0]?.method).toBe('POST')
+})

@@ -1,13 +1,25 @@
 # carry-preview
 
+源码预览版，npm 尚未发布。当前请从独立仓库安装：
+
+```bash
+git clone https://github.com/winlin926/carry-preview.git
+cd carry-preview
+npm ci
+npm run build
+npm link
+```
+
+然后在目标前端项目目录运行：
+
 在**真机手机**上打开本地开发页面，手指戳一下错位的元素、写一句问题，编码 Agent 通过 MCP 直接拿到
 精确的 DOM 定位、控制台报错和失败的请求，改完代码手机自动热更新。
 
 ```bash
-npx carry-preview 5173
+carry-preview 5173
 ```
 
-终端会打印一个二维码。手机扫码即可打开 `localhost:5173`，右下角多出一个半透明批注球。
+终端会打印一个二维码。公网通道开启时二维码优先使用公网地址，否则使用筛选后的 Wi-Fi 或有线网卡地址；右下角会出现一个半透明批注球。
 
 ## 它解决什么
 
@@ -34,8 +46,8 @@ npx carry-preview 5173
 {
   "mcpServers": {
     "carry-preview": {
-      "command": "npx",
-      "args": ["-y", "carry-preview@latest", "mcp"]
+      "command": "carry-preview",
+      "args": ["mcp"]
     }
   }
 }
@@ -71,9 +83,13 @@ carry-preview <port> [--listen 5180] [--tunnel auto|tailscale|cloudflare|off]
                      [--upstream 127.0.0.1] [--dir <状态目录>] [--quiet]
 ```
 
-- 默认同时给出局域网地址（同一 WiFi 直接扫）与公网通道：电脑装了 Tailscale 走 Funnel（固定域名），
-  否则用 cloudflared 临时隧道；两者都没有就只给局域网地址。
-- 非本机访问需要 URL 里一次性 token，之后写入 HttpOnly cookie。
+- 默认先尝试开启公网通道：电脑装了 Tailscale 就使用 Funnel（固定域名），否则尝试 cloudflared 临时隧道；
+  二维码优先指向公网地址。公网通道不可用时，二维码使用 Wi-Fi 或有线网卡地址，手机需与电脑处于同一可达网络。
+- 非本机访问需要 URL 中的本次运行 token，之后写入 HttpOnly cookie；重启服务后旧 token 失效。
+- 公网地址会先经过本机 health 校验，再用于二维码；仅有局域网地址时，手机和电脑需处于同一可达网络。
+
+异网扫码需要预先安装 [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)，
+或安装并登录 Tailscale、启用 Funnel；carry-preview 不会自动下载这些工具。
 
 ## 工作原理
 
@@ -102,11 +118,5 @@ npm run build      # tsc 产出 Node 入口，tsdown 打包 overlay
 npm test           # 单元与集成测试
 npm run e2e        # 跨进程：CLI → 手机批注 → MCP
 ```
-
-## Roadmap
-
-- [ ] 批注附带自动截图（页面渲染图）
-- [ ] 语音备注的端上转写
-- [ ] 团队共享预览链接与评论线程
 
 MIT License.

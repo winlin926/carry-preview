@@ -1,6 +1,7 @@
 import { installCollectors, type Collector } from './collect.js'
 import { STYLE } from './style.js'
 import { rectOf, targetOf } from './target.js'
+import type { RectInfo, ViewportInfo } from '../types.js'
 
 const HOST_ID = 'carry-preview-root'
 const FEEDBACK_PATH = '/_carry_/feedback'
@@ -56,7 +57,7 @@ function mount(collector: Collector): void {
   const toastBox = root.querySelector('.toast') as HTMLElement
 
   let annotating = false
-  let picked: Element | null = null
+  let picked: { element: Element; rect: RectInfo; viewport: ViewportInfo } | null = null
   let toastTimer = 0
   let pressing: { pointerId: number; x: number; y: number } | undefined
   let suppressClickUntil = 0
@@ -107,6 +108,17 @@ function mount(collector: Collector): void {
     return !!meta && /viewport-fit\s*=\s*cover/i.test(meta.getAttribute('content') ?? '')
   }
 
+  function viewport(): ViewportInfo {
+    return {
+      w: window.innerWidth,
+      h: window.innerHeight,
+      dpr: window.devicePixelRatio || 1,
+      safeArea: readSafeArea(),
+      viewportFit: viewportFit(),
+      ...visualViewport(),
+    }
+  }
+
   /** Visual viewport shrinks when the soft keyboard opens; the layout viewport does not. */
   function visualViewport(): { visual?: { w: number; h: number; offsetTop: number; scale: number } } {
     const view = window.visualViewport
@@ -140,16 +152,9 @@ function mount(collector: Collector): void {
     const body = {
       url: window.location.href,
       note: note.value.trim(),
-      target: targetOf(picked),
-      rect: rectOf(picked.getBoundingClientRect()),
-      viewport: {
-        w: window.innerWidth,
-        h: window.innerHeight,
-        dpr: window.devicePixelRatio || 1,
-        safeArea: readSafeArea(),
-        viewportFit: viewportFit(),
-        ...visualViewport(),
-      },
+      target: targetOf(picked.element),
+      rect: picked.rect,
+      viewport: picked.viewport,
       console: collector.console(),
       network: collector.network(),
       ua: navigator.userAgent,
@@ -185,13 +190,14 @@ function mount(collector: Collector): void {
   function pickElement(event: PointerEvent): void {
     const element = document.elementFromPoint(event.clientX, event.clientY)
     if (!element || element === host || host.contains(element)) return
+    const rect = element.getBoundingClientRect()
+    const snapshot = { element, rect: rectOf(rect), viewport: viewport() }
     event.preventDefault()
     event.stopPropagation()
     // The tap that picked the element must not also reach a link or a submit button underneath.
     suppressClickUntil = Date.now() + 400
     setAnnotating(false)
-    picked = element
-    const rect = element.getBoundingClientRect()
+    picked = snapshot
     rectBox.style.cssText =
       'left:' + rect.left + 'px;top:' + rect.top + 'px;width:' + rect.width + 'px;height:' + rect.height + 'px'
     rectBox.hidden = false

@@ -1,9 +1,7 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import type { AckRecord, EventRecord, FeedbackRecord, SessionRecord, StateFile } from './types.js'
-
-const MAX_BYTES = 512 * 1024
-const KEEP_LINES = 200
 
 export const STATE_DIR_NAME = '.carry-preview'
 
@@ -23,11 +21,16 @@ export class Store {
 
   append(record: EventRecord): void {
     appendFileSync(this.eventsPath, JSON.stringify(record) + '\n')
-    this.rotate()
   }
 
   writeState(state: StateFile): void {
-    writeFileSync(this.statePath, JSON.stringify(state))
+    const temporaryPath = this.statePath + '.' + process.pid + '.' + randomBytes(8).toString('hex') + '.tmp'
+    try {
+      writeFileSync(temporaryPath, JSON.stringify(state), { flag: 'wx' })
+      renameSync(temporaryPath, this.statePath)
+    } finally {
+      rmSync(temporaryPath, { force: true })
+    }
   }
 
   readState(): StateFile | undefined {
@@ -69,18 +72,6 @@ export class Store {
 
   session(record: Omit<SessionRecord, 'type' | 'at'>): void {
     this.append({ type: 'session', at: Date.now(), ...record })
-  }
-
-  private rotate(): void {
-    let size = 0
-    try {
-      size = statSync(this.eventsPath).size
-    } catch {
-      return
-    }
-    if (size <= MAX_BYTES) return
-    const lines = readFileSync(this.eventsPath, 'utf8').split('\n').filter(Boolean).slice(-KEEP_LINES)
-    writeFileSync(this.eventsPath, lines.length ? lines.join('\n') + '\n' : '')
   }
 }
 

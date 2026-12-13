@@ -4,7 +4,7 @@ import QRCode from 'qrcode'
 import { createToken } from './auth.js'
 import { createCarryServer, listen } from './server.js'
 import { Store } from './store.js'
-import { lanAddresses, openPublic, type TunnelChoice } from './tunnel.js'
+import { lanAddresses, openPublic, qrAddress, type TunnelChoice } from './tunnel.js'
 import { VERSION } from './version.js'
 
 const DEFAULT_LISTEN_PORT = 5180
@@ -83,9 +83,11 @@ function parse(argv: string[]): Options {
     options.upstream = Number(arg)
   }
   if (!Number.isInteger(options.upstream) || options.upstream <= 0 || options.upstream > 65535) {
-    fail('需要一个上游端口，例如：npx carry-preview 5173')
+    fail('需要一个上游端口，例如：carry-preview 5173')
   }
-  if (!Number.isInteger(options.listenPort) || options.listenPort < 0) options.listenPort = 0
+  if (!Number.isInteger(options.listenPort) || options.listenPort < 0 || options.listenPort > 65535) {
+    fail('监听端口必须在 0 到 65535 之间。')
+  }
   return options
 }
 
@@ -135,7 +137,7 @@ async function main(): Promise<void> {
   const localUrl = 'http://127.0.0.1:' + port + '/?k=' + token
   const lanUrls = lan.map((address) => 'http://' + address + ':' + port + '/?k=' + token)
 
-  const tunnel = await openPublic({ port, choice: options.tunnel, log })
+  const tunnel = await openPublic({ port, token, choice: options.tunnel, log })
   const publicUrl = tunnel ? tunnel.url + '/?k=' + token : undefined
   const urls = { local: localUrl, lan: lanUrls, ...(publicUrl ? { public: publicUrl } : {}) }
   store.writeState({ v: 1, port, upstream: options.upstream, token, startedAt: Date.now(), pid: process.pid, urls })
@@ -144,24 +146,31 @@ async function main(): Promise<void> {
   process.stdout.write('\n  carry-preview ' + VERSION + ' · 真机预览已启动\n')
   process.stdout.write('  上游    http://' + options.upstreamHost + ':' + options.upstream + '\n')
   if (lanUrls[0]) process.stdout.write('  局域网  ' + lanUrls[0] + '\n')
+  if (!lanUrls.length && !publicUrl) {
+    log('未检测到可供手机访问的 Wi-Fi 或有线网卡；二维码仅能在本机使用。')
+  }
   process.stdout.write('  本机    ' + localUrl + '\n')
   if (publicUrl) process.stdout.write('  公网    ' + publicUrl + '\n')
   process.stdout.write('  批注    ' + store.eventsPath + '\n')
-  process.stdout.write('  MCP     npx -y carry-preview@latest mcp\n\n')
+  process.stdout.write('  MCP     carry-preview mcp\n\n')
 
   if (!options.quiet) {
-    const primary = lanUrls[0] ?? publicUrl ?? localUrl
+    const primary = qrAddress(publicUrl, lanUrls, localUrl)
     process.stdout.write((await QRCode.toString(primary, { type: 'terminal', small: true })) + '\n')
   }
 
-  const shutdown = () => {
+  const shutdown = async () => {
     process.stdout.write('\n  正在关闭…\n')
-    void tunnel?.stop()
+    try {
+      await tunnel?.stop()
+    } catch (error) {
+      log('公网通道关闭失败：' + (error instanceof Error ? error.message : String(error)))
+    }
     server.close()
     process.exit(0)
   }
-  process.on('SIGINT', shutdown)
-  process.on('SIGTERM', shutdown)
+  process.once('SIGINT', () => void shutdown())
+  process.once('SIGTERM', () => void shutdown())
 }
 
 await main()

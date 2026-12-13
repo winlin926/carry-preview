@@ -31,12 +31,14 @@ export function isDirect(req: IncomingMessage, localHosts: Set<string>): boolean
 export function presentedToken(req: IncomingMessage, query?: URLSearchParams): string | undefined {
   const header = req.headers[TOKEN_HEADER]
   if (typeof header === 'string' && header) return header
+  const key = query?.get('k')
+  if (key) return key
   const cookie = String(req.headers.cookie ?? '')
     .split(';')
     .map((part) => part.trim())
     .find((part) => part.startsWith(COOKIE_NAME + '='))
   if (cookie) return cookie.slice(COOKIE_NAME.length + 1)
-  return query?.get('k') ?? undefined
+  return undefined
 }
 
 export function cookieHeader(token: string, secure: boolean): string {

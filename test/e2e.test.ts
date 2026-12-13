@@ -34,6 +34,9 @@ it('runs the CLI, serves an injected page, stores a phone annotation and hands i
   await until(() => existsSync(statePath))
   const state = JSON.parse(readFileSync(statePath, 'utf8')) as { port: number; token: string }
 
+  const health = await fetch('http://127.0.0.1:' + state.port + '/_carry_/health')
+  expect((await health.json()).port).toBe(state.port)
+
   const page = await fetch('http://127.0.0.1:' + state.port + '/')
   const html = await page.text()
   expect(html).toContain('/_carry_/overlay.js')
