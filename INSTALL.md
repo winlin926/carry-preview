@@ -4,16 +4,25 @@
 
 ## Install
 
-mobile-review isn't on npm yet. Clone the repository and build it first, as described in the [README](README.md):
+Install globally from npm (requires Node.js 20.18.1 or later):
+
+```bash
+npm install -g mobile-review
+mobile-review --version
+```
+
+To try it on your phone without configuring anything, run `npm run demo` in the repository root.
+
+### Build from source (development or offline use)
+
+Building requires Node.js `^22.18.0`, `^24.11.0` or `>=26.0.0`. In the repository root:
 
 ```bash
 npm ci
 npm run build
 ```
 
-Building requires Node.js `^22.18.0`, `^24.11.0` or `>=26.0.0`. To try it on your phone without configuring anything, run `npm run demo`.
-
-To use it in other projects, pick one of these options.
+To use a source build in other projects, pick one of these options.
 
 | Option | Steps | Notes |
 | --- | --- | --- |

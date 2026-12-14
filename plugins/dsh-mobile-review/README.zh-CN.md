@@ -14,6 +14,16 @@ Agent 会自动启动或复用项目的 dev server，把二维码和手机链接
 
 手机连同一 Wi-Fi 扫码打开后，点悬浮球选中有问题的元素、写批注发送，再对 Agent 说「读取这个项目的手机批注」。调试结束说「停止手机预览」，原来的 dev server 会继续留着不关。
 
+## 安装
+
+在 DSH 的「插件 → 添加插件」里输入 `dsh-mobile-review` 安装并启用；命令行可以用：
+
+```powershell
+dsh plugin --profile web add dsh-mobile-review
+```
+
+插件市场收录后，也可以直接在插件市场搜索「手机真机预览调试」（英文界面显示 Mobile Review）安装。插件会从 npm 一并装上内核 `mobile-review`，无需保留源码仓库。
+
 ## 从源码安装
 
 当前插件直接复用仓库根目录的构建产物（已在 Windows 的 DSH Desktop 与 CLI `0.3.0-rc.1` 上验证）。请使用 Node.js 24 和 npm，先在仓库根目录构建一次：

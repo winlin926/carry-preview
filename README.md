@@ -7,7 +7,7 @@ Open your local dev server on a real phone. When something looks wrong, tap it a
 You don't install anything in your app. mobile-review runs a reverse proxy in front of your dev server and adds a small annotation script to the HTML it serves. Hot reload still works, so you see the fix on the phone as soon as the agent saves the file.
 
 > [!NOTE]
-> This is a source preview and isn't on npm yet. Build it from this repository as shown below.
+ > Available on npm: `npm install -g mobile-review`. In DeepSeek Harness, install the `dsh-mobile-review` plugin (search "Mobile Review" in the plugin market once listed). For other AI coding tools, add the MCP server shown below.
 
 ## How it works
 
@@ -32,10 +32,10 @@ The demo starts a small Vite page and prints a QR code. Scan it, tap the floatin
 
 ## Use it with your coding agent
 
-Link the command from the repository and check that it runs:
+ Install the command globally and check that it runs:
 
 ```bash
-npm link
+npm install -g mobile-review
 mobile-review --version
 ```
 
@@ -49,7 +49,7 @@ Then add a stdio MCP server to your agent. For hosts that use `mcpServers`:
 }
 ```
 
-If your host can't find the global command, or you'd rather not link it, see [INSTALL.md](INSTALL.md) for absolute-path and Windows examples. Hosts that support skills can load [SKILL.md](SKILL.md), which tells the agent how to use the tools.
+ If your host can't find the global command, or you'd rather not install it globally, see [INSTALL.md](INSTALL.md) for absolute-path and Windows examples. Hosts that support skills can load [SKILL.md](SKILL.md), which tells the agent how to use the tools.
 
 Now open your project and ask:
 

@@ -4,20 +4,29 @@
 
 ## 安装方式
 
-`mobile-review` 尚未发布到 npm，请先克隆仓库并在根目录构建一次（需要 Node.js `^22.18.0`、`^24.11.0` 或 `>=26.0.0`）：
+从 npm 全局安装（需要 Node.js `20.18.1+`）：
+
+```bash
+npm install -g mobile-review
+mobile-review --version
+```
+
+如果只是想先在手机上体验一下效果，在仓库根目录跑 `npm run demo` 就行，不用配 MCP。
+
+### 从源码构建（开发或离线使用）
+
+需要 Node.js `^22.18.0`、`^24.11.0` 或 `>=26.0.0`，在仓库根目录：
 
 ```bash
 npm ci
 npm run build
 ```
 
-如果只是想先在手机上体验一下效果，直接跑 `npm run demo` 就行，不用配 MCP。
-
-要在其他前端项目里用起来，从下面三种方式里任选一种：
+要用源码构建在其他项目里跑，从下面三种方式里任选一种：
 
 | 方式 | 操作步骤 | 适用说明 |
 | --- | --- | --- |
-| 全局 `npm link`（最省事） | 在仓库根目录运行 `npm link`，再到任意目录跑 `mobile-review --help` 确认生效。 | 卸载用 `npm unlink -g mobile-review`。 |
+| 全局 `npm link` | 在仓库根目录运行 `npm link`，再到任意目录跑 `mobile-review --help` 确认生效。 | 卸载用 `npm unlink -g mobile-review`。 |
 | 直接指绝对路径 | 在仓库里跑 `node bin/mobile-review.js --version` 确认能跑，然后在 MCP 配置里直接填脚本绝对路径。 | 仓库目录和 `node_modules` 不能删；改完源码重新 `npm run build` 并重启 MCP 即可。 |
 | 打包成 `.tgz` 本地安装 | 在仓库里跑 `npm pack`，把生成的 `.tgz` 拷到目标目录按下面命令安装。 | 运行需要 Node.js `20.18.1+`，文件名以 `npm pack` 实际输出为准。 |
 

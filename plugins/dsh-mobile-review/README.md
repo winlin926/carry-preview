@@ -14,6 +14,16 @@ The agent starts or reuses your dev server and shows a QR code and a phone link.
 
 Scan the code with a phone on the same network. Tap the floating button, tap the element you want to change, and send a note. Then ask the agent to read the phone feedback for the project. When you're done, ask it to stop the phone preview. Your dev server keeps running.
 
+## Install
+
+In DSH, open Plugins → Add plugin and enter `dsh-mobile-review`. From the CLI:
+
+```powershell
+dsh plugin --profile web add dsh-mobile-review
+```
+
+Once listed in the plugin market, you can also search for "Mobile Review" there. npm installs the standalone `mobile-review` kernel as a dependency, so the repository isn't needed.
+
 ## Install from source
 
 The plugin runs the local build of mobile-review. We tested it on Windows with DSH Desktop and the DSH CLI at `0.3.0-rc.1`. From the repository root, build once with Node.js 24 and npm.

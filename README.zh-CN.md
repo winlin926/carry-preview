@@ -7,7 +7,7 @@
 业务项目零侵入，不需要装任何 SDK 或组件。`mobile-review` 只是在本地 dev server 前面套一层轻量代理，自动往 HTML 里注入一个小悬浮球；热更新（HMR）照常生效，AI 改完保存，手机页面秒刷新。
 
 > [!NOTE]
-> 当前为源码版本，尚未发布到 npm，请先按下面步骤从源码构建使用。
+ > 已发布到 npm：`npm install -g mobile-review`。在 DeepSeek Harness 里直接安装 `dsh-mobile-review` 插件即可（插件市场收录后可搜索「手机真机预览调试」）；其他 AI 编程工具按下方的 MCP 配置接入。
 
 ## 怎么用起来（4 步闭环）
 
@@ -32,10 +32,10 @@ npm run demo
 
 ## 接入 AI 编程工具（MCP）
 
-先在仓库目录把命令挂到全局，确认能正常跑：
+ 先全局安装，确认命令能正常跑：
 
 ```bash
-npm link
+npm install -g mobile-review
 mobile-review --version
 ```
 
@@ -49,7 +49,7 @@ mobile-review --version
 }
 ```
 
-如果客户端找不到全局命令（Windows 桌面端很常见），或者你不想全局 `npm link`，直接看 [安装与真机验收指南](INSTALL.zh-CN.md) 里的绝对路径配置。支持 Skill 的工具可以直接加载仓库根目录的 [SKILL.md](SKILL.md)，让 AI 更稳地走完“起服务 → 扫码 → 读批注 → 关预览”整套流程。
+ 如果客户端找不到全局命令（Windows 桌面端很常见），或者你不想全局安装，直接看 [安装与真机验收指南](INSTALL.zh-CN.md) 里的绝对路径配置。支持 Skill 的工具可以直接加载仓库根目录的 [SKILL.md](SKILL.md)，让 AI 更稳地走完“起服务 → 扫码 → 读批注 → 关预览”整套流程。
 
 配好后，在前端项目里直接跟 AI 说：
 
