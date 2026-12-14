@@ -27,6 +27,7 @@
 ## 第二阶段 · DSH 薄壳插件
 
 内核在 npm 可安装后，在本仓库的 `plugins/dsh-carry-preview/` 开发薄壳并上架 DSH 插件市场。薄壳只负责注册内核 MCP、传递当前项目上下文，并在停用或卸载时清理自身注册。注册优先写入受管的 `mcp-server-carry-preview` 服务器行，使 `carry-preview` 显示在 DSH「插件 → 连接器 → 自定义 MCP 服务器」中；配置编辑器不可用时退回运行时注册。验证用户无需安装远控插件或手写 MCP 配置即可发起同一句预览请求。
+内核与薄壳发布到 npm 后，向 awesome-dsh-plugin（dsh-plugin-catalog）提 PR 收录；该索引收录已发布 npm、声明了 `dsh.bundle` 并支持 `dsh plugin add` 的插件，插件市场的版本说明写明当前支持的 DSH 版本。
 
 ## 第三阶段 · 远控面板入口
 
