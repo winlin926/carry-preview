@@ -19,6 +19,7 @@
     "index.js",
     "cordis.patch.yml",
     "icon.svg",
+    "assets",
     "locale",
     "README.md",
     "README.zh-CN.md",
