@@ -1,37 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="phoneGrad" x1="12" y1="8" x2="44" y2="56" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#3B82F6"/>
-      <stop offset="100%" stop-color="#6366F1"/>
-    </linearGradient>
-    <linearGradient id="pinGrad" x1="34" y1="8" x2="58" y2="34" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FB923C"/>
-      <stop offset="100%" stop-color="#F43F5E"/>
-    </linearGradient>
-  </defs>
-
-  <!-- Clean transparent-background smartphone outline (leaves breathing room at top-right for the annotation bubble) -->
-  <path
-    d="M32 10H20C16.134 10 13 13.134 13 17V47C13 50.866 16.134 54 20 54H36C39.866 54 43 50.866 43 47V37"
-    stroke="url(#phoneGrad)"
-    stroke-width="4.5"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-
-  <!-- Highlighted UI element bar inside phone screen -->
-  <rect x="20" y="25" width="15" height="8.5" rx="3" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2.6"/>
-  <!-- Secondary content bar -->
-  <path d="M21 40.5H33" stroke="#94A3B8" stroke-width="3.2" stroke-linecap="round"/>
-  <!-- Bottom home indicator -->
-  <path d="M24.5 47.5H31.5" stroke="#6366F1" stroke-width="3.2" stroke-linecap="round"/>
-
-  <!-- Floating coral-red annotation speech bubble overlapping top-right -->
-  <path
-    d="M44.5 9C51.404 9 57 14.373 57 21C57 27.627 51.404 33 44.5 33C42.18 33 40.01 32.39 38.15 31.33L32.5 32.8L34.05 27.55C32.75 25.67 32 23.42 32 21C32 14.373 37.596 9 44.5 9Z"
-    fill="url(#pinGrad)"
-  />
-  <!-- Crisp white annotation lines inside bubble -->
-  <path d="M39.5 18.2H49.5" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
-  <path d="M39.5 23.6H46" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M36 53H20C16.134 53 13 49.866 13 46V16C13 12.134 16.134 9 20 9H38C41.866 9 45 12.134 45 16V29" stroke="#2563EB" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M25 16H33" stroke="#93C5FD" stroke-width="4" stroke-linecap="round"/>
+  <path d="M35 31L53 38.5L44.5 42L41 50.5L35 31Z" fill="#0F172A" stroke="#0F172A" stroke-width="2.5" stroke-linejoin="round"/>
 </svg>
