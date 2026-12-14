@@ -23,7 +23,7 @@ To use it in other projects, pick one of these options.
 
 ```bash
 npm init -y
-npm install ./carry-preview-0.1.0.tgz
+npm install ./carry-preview-1.0.0.tgz
 npm exec --offline -- carry-preview --version
 ```
 

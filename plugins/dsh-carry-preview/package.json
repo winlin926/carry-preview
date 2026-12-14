@@ -1,6 +1,6 @@
 {
   "name": "dsh-carry-preview",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Open the current project on a real phone and hand element notes to the agent in DeepSeek Harness.",
   "license": "MIT",

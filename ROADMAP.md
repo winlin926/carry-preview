@@ -31,3 +31,8 @@
 ## 第三阶段 · 远控面板入口
 
 确认插件市场能搜到并安装 `dsh-carry-preview` 后，再在 `dsh-carry` 控制面板加入配套工具卡片。卡片只检测插件状态并展示用法或安装入口。宿主不支持直接安装时提供安装指引。MCP 注册始终由薄壳负责，卡片不重复注册。
+
+## 版本与发布约定
+
+- 仓库根与 `plugins/dsh-carry-preview` 的 `package.json` 版本与 Git tag 一致（如 `1.0.0` ↔ `v1.0.0`）。
+- GitHub Release 标题：`Carry Preview 1.0`。修补丁 `v1.0.1` / `Carry Preview 1.0.1`；新功能 `v1.1.0` / `Carry Preview 1.1`；不兼容大改 `v2.0.0` / `Carry Preview 2.0`（标题省略末尾 `.0`）。
