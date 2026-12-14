@@ -16,11 +16,11 @@ function npm(cwd, ...args) {
 function install(dir) {
   const [pack] = JSON.parse(npm(process.cwd(), 'pack', '--foreground-scripts=false', '--json', '--pack-destination', dir))
   const files = pack.files.map(file => file.path)
-  for (const name of ['README.md', 'INSTALL.md', 'SKILL.md', 'LICENSE', 'dist/overlay.js']) {
+  for (const name of ['README.md', 'README.zh-CN.md', 'INSTALL.md', 'INSTALL.zh-CN.md', 'SKILL.md', 'LICENSE', 'dist/overlay.js']) {
     assert.ok(files.includes(name), '安装包缺少 ' + name)
   }
   for (const file of files) {
-    assert.match(file, /^(?:(?:bin|dist)\/[\w/-]+\.js|package\.json|README\.md|INSTALL\.md|SKILL\.md|LICENSE)$/)
+    assert.match(file, /^(?:(?:bin|dist)\/[\w/-]+\.js|package\.json|(?:README|INSTALL)(?:\.zh-CN)?\.md|SKILL\.md|LICENSE)$/)
   }
   writeFileSync(join(dir, 'package.json'), '{"private":true}')
   npm(dir, 'install', './' + pack.filename, '--omit=dev', '--no-audit', '--no-fund', '--prefer-offline')

@@ -65,6 +65,7 @@ export function startDevServer(port = 0) {
       origin: req.headers.origin,
       cookie: req.headers.cookie,
       encoding: req.headers['accept-encoding'],
+      forwardedProto: req.headers['x-forwarded-proto'],
     })
     if (url === '/') {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })

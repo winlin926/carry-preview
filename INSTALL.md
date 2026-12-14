@@ -1,14 +1,25 @@
-# 安装与真机验收
+# Installation and device testing
 
-## 选择运行方式
+**English** · [简体中文](INSTALL.zh-CN.md)
 
-当前版本尚未发布到 npm。按照 [README](README.md) 获取源码并运行 `npm ci` 和 `npm run build`。构建工具要求 Node.js `^22.18.0 || ^24.11.0 || >=26.0.0`。如果只想在手机上试用，直接运行 `npm run demo`，无需全局安装或配置 MCP。
+## Install
 
-要在其他项目使用，可以选以下一种方式。
+carry-preview isn't on npm yet. Clone the repository and build it first, as described in the [README](README.md):
 
-- **直接使用构建目录**。先在仓库运行 `node bin/carry-preview.js --version`。保留仓库和依赖，在宿主中按下文配置绝对路径。修改源码后重新构建并重启 MCP。
-- **链接到全局命令**。在仓库执行 `npm link`，在其他目录运行 `carry-preview --help` 验证。取消链接用 `npm unlink -g carry-preview`。
-- **试用本地安装包**。在仓库执行 `npm pack`，它会自动构建。将生成的 `.tgz` 复制到一个空目录，在该目录按下面的示例安装。文件名以打包输出为准。运行安装包需要 Node.js 20.18.1 或更高版本。
+```bash
+npm ci
+npm run build
+```
+
+Building requires Node.js `^22.18.0`, `^24.11.0` or `>=26.0.0`. To try it on your phone without configuring anything, run `npm run demo`.
+
+To use it in other projects, pick one of these options.
+
+| Option | Steps | Notes |
+| --- | --- | --- |
+| Link a global command | Run `npm link` in the repository, then run `carry-preview --help` from any folder. | Undo with `npm unlink -g carry-preview`. |
+| Point to the build | Run `node bin/carry-preview.js --version` in the repository, then use the absolute path in your MCP config. | Keep the repository and its `node_modules`. Rebuild and restart the MCP server after changing the source. |
+| Install a local package | Run `npm pack` in the repository, copy the `.tgz` file to an empty folder and install it there, as shown below. | Requires Node.js 20.18.1 or later. Use the file name that `npm pack` prints. |
 
 ```bash
 npm init -y
@@ -16,9 +27,11 @@ npm install ./carry-preview-0.1.0.tgz
 npm exec --offline -- carry-preview --version
 ```
 
-## 配置编码工具
+## Configure your coding agent
 
-使用 stdio 连接。若全局命令可用，使用 `carry-preview` 加参数 `mcp` 即可。Windows 桌面程序找不到全局命令时，运行 `node -p "process.execPath"` 确认 Node 路径，下面两个绝对路径都应换成本机实际值。Windows 的 JSON 路径可使用正斜杠。
+carry-preview uses the stdio transport. If the global command works, set the command to `carry-preview` with the argument `mcp`.
+
+Desktop apps on Windows often can't find global npm commands. In that case, run `node -p "process.execPath"` to find Node.js, and use absolute paths for both Node.js and the script. Forward slashes work in JSON on Windows.
 
 ```json
 {
@@ -31,35 +44,41 @@ npm exec --offline -- carry-preview --version
 }
 ```
 
-使用本地安装包时，将脚本路径改为安装目录下的 `node_modules/carry-preview/bin/carry-preview.js`。也可改用 `bin/carry-preview-mcp.js` 作为 Node 的唯一参数。两个入口任选一个即可。配置后确认宿主列出了 [四个 MCP 工具](README.md)。支持技能的宿主可读取 [SKILL.md](SKILL.md)。
+For a local package install, use `node_modules/carry-preview/bin/carry-preview.js` inside the install folder. You can also pass `bin/carry-preview-mcp.js` as the only argument instead of `carry-preview.js mcp`.
 
-在前端项目中对 Agent 说「帮我把当前项目打开到手机上预览」。Agent 启动或复用开发服务，将实际本机 HTTP 地址和项目目录交给 MCP。扫码发送备注后，再说「读取这个项目的手机批注」。
+After saving the config, check that your host lists the four tools: `start_preview`, `get_mobile_feedback`, `resolve_feedback` and `stop_preview`. If your host supports skills, add [SKILL.md](SKILL.md).
 
-MCP 默认同网。手动运行 CLI 时默认尝试公网，若只需同网，请加 `--tunnel off`。已有公网预览被同网请求复用时，返回的链接和扫码页只提供同网入口，原公网通道仍然运行。需要关闭公网时，请让原启动者停止预览，再以同网模式启动。
+Open a frontend project and ask your agent to preview it on your phone. After you send a note from the phone, ask it to read the phone feedback for the project.
 
-## 验收示例
+### Same network or public tunnel
 
-在本仓库运行 `npm run build` 和 `npm run demo`。示例位于 `test/fixtures/mobile/`，该目录也是真机验收时传给 MCP 的 `projectDir`。示例只开放局域网。终端会打印本机扫码页，按 Ctrl+C 可结束示例。
+The MCP server uses the local network by default. The CLI tries a public tunnel by default, so add `--tunnel off` if you only need the local network.
 
-先在 Android Chrome 完成以下步骤，再用 iPhone Safari 复验。记录设备、浏览器、连接方式、屏幕方向和结果。浏览器模拟无法确认实体键盘、手势和安全区。
+If a request for a local-network preview reuses a preview that already has a public tunnel, the link and QR page only show the local-network address, and the tunnel keeps running. To close the tunnel, have whoever started the preview stop it, then start again with the local network only.
 
-1. 手机连接同一局域网，扫电脑上的二维码。页面应显示「已连接」、输入框、列表、底部按钮和悬浮球。示例有意发送一次失败请求并输出控制台错误。
-2. 在输入框中输入文字。拖动悬浮球到另一侧，松手后应贴边。进入点选状态，滚动列表应保持点选状态。
-3. 点选「提交」，检查提交次数未增加。展开详情应看到 `#submit` 和 `/api/missing`。在批注里输入文字，检查键盘上方仍能点击发送。重复检查横屏、深色和底部安全区。
-4. 发送后让 Agent 读取批注，核对备注、选择器、视口和失败请求。测试失败重试时可在页面已打开后临时断开手机网络，重连后应保留原备注。
-5. 修改 `test/fixtures/mobile/style.css` 中的 `--accent` 并保存。观察按钮颜色更新且原输入保留，验收后还原样式。修复确认后调用 `resolve_feedback`，再次读取应只剩待处理项。
-6. 异网验收时先关闭示例。单独启动 `npx vite test/fixtures/mobile --host 127.0.0.1`，让 Agent 使用实际地址和 `tunnel: "auto"` 启动预览。确认返回公网 HTTPS 地址后，手机切到蜂窝网络再扫码，复验批注和热更新。完成后调用 `stop_preview`，单独结束 Vite。
+## Device testing
 
-## 故障定位
+The demo in `test/fixtures/mobile/` is also the folder to pass as `projectDir` when you test with an agent. Run `npm run build` and `npm run demo`. The demo uses the local network only and prints the computer QR page. Press Ctrl+C to stop it.
 
-| 现象 | 检查方法 |
+Test on Android Chrome first, then repeat on iPhone Safari. Record the device, browser, connection, orientation and result for each run. Browser emulation can't confirm the software keyboard, gestures or safe areas.
+
+1. **Open the page.** Connect the phone to the same network and scan the QR code. You should see 已连接 (Connected), a text field, a list, a bottom button and the floating button. The demo sends one failing request and logs a console error on purpose.
+2. **Interact.** Type in the text field. Drag the floating button to the other side; it should snap to the edge when released. Turn on selection, then scroll the list. Selection should stay on.
+3. **Select an element.** Tap 提交 (Submit). The submit count shouldn't change. Expand the details; you should see `#submit` and `/api/missing`. Type a note and check that the send button stays above the keyboard. Repeat in landscape, in dark mode, and with the bottom safe area visible.
+4. **Hand off.** Send the note and ask the agent to read it. Check the note, selector, viewport and failed request. To test retry, turn off the phone's network after the page loads, send, then reconnect. Your note should still be there.
+5. **Hot reload.** Change `--accent` in `test/fixtures/mobile/style.css` and save. The button color should update and your typed text should stay. Revert the change afterwards. Call `resolve_feedback`, then read the feedback again; only open notes should remain.
+6. **Other networks.** Stop the demo. Run `npx vite test/fixtures/mobile --host 127.0.0.1` on its own, and ask the agent to start a preview with that address and `tunnel: "auto"`. Once it returns a public HTTPS address, switch the phone to mobile data, scan again, and repeat the note and hot reload checks. Afterwards, call `stop_preview` and stop Vite yourself.
+
+## Troubleshooting
+
+| Problem | What to check |
 | --- | --- |
-| 提示找不到 `dist` 中的文件 | 在源码目录完成 `npm ci` 和 `npm run build`，检查桌面程序使用的脚本路径。 |
-| 在终端启动 `carry-preview mcp` 后没有输出 | 该命令会等待宿主发送协议消息。请在宿主里检查工具列表，或在终端用 `--version` 检查安装。 |
-| 无手机二维码 | 确认有可用的 Wi-Fi 或有线 IPv4 地址。只有回环或虚拟网卡时，重新联网后重启预览。 |
-| 同网打不开 | 确认手机与电脑网络互通、没有访客网络隔离，并核对终端显示的实际监听端口。 |
-| 链接失效 | 预览重启后，使用新的完整链接重新扫码。 |
-| 502 | 在电脑上确认原开发服务仍可访问，核对主机和端口。 |
-| 没有批注球 | 检查顶层页面是否有 HTML head，文档内的 CSP meta 是否允许同源脚本。 |
-| 读不到批注 | 四个工具使用相同的 `projectDir`。旧的单项目配置中 `CARRY_PREVIEW_DIR` 应指向状态目录。 |
-| 预览能打开但没有热更新 | 先确认原项目支持热更新，再检查开发服务是否写死了 WebSocket 的主机或端口。 |
+| A file in `dist` can't be found | Run `npm ci` and `npm run build` in the repository, and check the script path your host uses. |
+| `carry-preview mcp` prints nothing in a terminal | That's expected. It waits for protocol messages from a host. Check the tool list in your host, or run `carry-preview --version` in the terminal. |
+| No QR code for the phone | Make sure the computer has a Wi-Fi or wired IPv4 address. If only loopback or virtual adapters are available, reconnect and start the preview again. |
+| The phone can't open the page | Check that the phone can reach the computer, that the network doesn't isolate guest devices, and that you're using the port shown in the terminal. |
+| The link has expired | The preview restarted. Scan the new QR code. |
+| 502 error | Check on the computer that the dev server still responds at the same host and port. |
+| No floating button | Check that the page is the top-level document, has a `<head>`, and that any CSP `<meta>` tag allows same-origin scripts. |
+| The agent can't find notes | Use the same `projectDir` for all four tools. For older single-project setups, `CARRY_PREVIEW_DIR` should point to the `.carry-preview` folder. |
+| The page opens but doesn't hot reload | Check that hot reload works without carry-preview, and that the dev server doesn't hard-code the WebSocket host or port. |

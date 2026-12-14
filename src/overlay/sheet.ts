@@ -43,6 +43,7 @@ export function createSheet(root: ShadowRoot, onClose: () => void) {
 
   function show(snapshot: Snapshot, element: Element) {
     picked = snapshot
+    clearTimeout(timer)
     const { target, rect: box, viewport, console: logs, network } = picked
     requestId = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
     sheet.querySelector('h2')!.textContent = target.text || target.selector

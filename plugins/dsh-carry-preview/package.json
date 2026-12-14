@@ -1,0 +1,24 @@
+{
+  "name": "dsh-carry-preview",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open the current project on a real phone and hand element notes to the agent in DeepSeek Harness.",
+  "license": "MIT",
+  "icon": "./icon.svg",
+  "type": "module",
+  "engines": {
+    "dsh": ">=0.3.0-rc.1 <0.4.0"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" }
+  },
+  "scripts": {
+    "test": "node --test test.mjs"
+  }
+}

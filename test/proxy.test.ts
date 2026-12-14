@@ -11,12 +11,19 @@ interface Reply {
   body: Buffer
 }
 
-function call(port: number, path: string, options: { host?: string; method?: string; cookie?: string } = {}): Promise<Reply> {
+function call(port: number, path: string, options: {
+  host?: string; method?: string; cookie?: string; headers?: Record<string, string>; body?: string
+} = {}): Promise<Reply> {
   return new Promise((resolve, reject) => {
     const req = request(
       {
         host: '127.0.0.1', port, path, method: options.method ?? 'GET',
-        headers: { host: options.host ?? '127.0.0.1:' + port, ...(options.cookie ? { cookie: options.cookie } : {}) },
+        headers: {
+          host: options.host ?? '127.0.0.1:' + port,
+          ...(options.cookie ? { cookie: options.cookie } : {}),
+          ...options.headers,
+          ...(options.body === undefined ? {} : { 'content-length': String(Buffer.byteLength(options.body)) }),
+        },
       },
       (res) => {
         const chunks: Buffer[] = []
@@ -25,7 +32,7 @@ function call(port: number, path: string, options: { host?: string; method?: str
       },
     )
     req.on('error', reject)
-    req.end()
+    req.end(options.body)
   })
 }
 
@@ -153,4 +160,29 @@ it('keeps browser credentials separate across ports and strips them upstream', a
   expect((await call(port, '/', { host, cookie })).status).toBe(200)
   expect(dev.requests.at(-1)?.cookie).toBe('user=demo')
   expect((await call(port, '/_carry_/qr', { host, cookie })).status).toBe(401)
+})
+
+it('rejects cross-origin feedback and accepts the page own origin', async () => {
+  const body = JSON.stringify({ target: { selector: '#submit' }, note: 'x' })
+  const post = (headers: Record<string, string>, host?: string, cookie?: string) => call(port, '/_carry_/feedback', {
+    method: 'POST', host, cookie, body, headers: { 'content-type': 'application/json', ...headers },
+  })
+  expect((await post({ origin: 'https://evil.example' })).status).toBe(403)
+  expect((await post({ origin: 'http://127.0.0.1:' + port })).status).toBe(200)
+  const tunnel = await post(
+    { origin: 'https://demo.trycloudflare.com', 'x-forwarded-proto': 'https' },
+    'demo.trycloudflare.com', 'carry_preview_' + port + '=test-token',
+  )
+  expect(tunnel.status).toBe(200)
+})
+
+it('keeps the https scheme upstream when the request arrived through an https tunnel', async () => {
+  const reply = await call(port, '/', {
+    host: 'demo.trycloudflare.com', cookie: 'carry_preview_' + port + '=test-token',
+    headers: { 'x-forwarded-proto': 'https' },
+  })
+  expect(reply.status).toBe(200)
+  const last = dev.requests.filter((item: { url: string }) => item.url === '/').at(-1) as { forwardedProto?: string; host?: string }
+  expect(last.forwardedProto).toBe('https')
+  expect(last.host).toBe('127.0.0.1:' + upstreamPort)
 })

@@ -35,6 +35,11 @@ async function receiveFeedback(
   options: ServerOptions,
   receipts: Map<string, string>,
 ): Promise<void> {
+  const origin = req.headers.origin
+  if (origin !== undefined) {
+    const proto = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0]?.trim().toLowerCase() === 'https' ? 'https' : 'http'
+    if (origin !== proto + '://' + (req.headers.host ?? '')) return json(res, 403, { error: 'cross-origin request' })
+  }
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {

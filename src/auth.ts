@@ -16,9 +16,13 @@ export function isLoopback(address: string | undefined): boolean {
 }
 
 export function hostnameOf(req: IncomingMessage): string {
-  const host = String(req.headers.host ?? '')
+  const host = String(req.headers.host ?? '').trim().toLowerCase()
+  if (host.startsWith('[')) {
+    const end = host.indexOf(']')
+    return end > 0 ? host.slice(1, end) : host
+  }
   const at = host.lastIndexOf(':')
-  return (at > 0 ? host.slice(0, at) : host).replace(/^\[|\]$/g, '').toLowerCase()
+  return at > 0 ? host.slice(0, at) : host
 }
 
 // Both tunnel clients can connect from loopback. Check the destination host as well.

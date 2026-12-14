@@ -2,6 +2,8 @@ import type { RectInfo, TargetInfo } from '../types.js'
 
 const ID_PATTERN = /^[A-Za-z][\w-]*$/
 const MAX_SELECTOR = 200
+const MAX_ID = 80
+const MAX_TESTID = 60
 
 function nthOfType(element: Element): string {
   const tag = element.tagName.toLowerCase()
@@ -12,16 +14,34 @@ function nthOfType(element: Element): string {
   return tag + ':nth-of-type(' + (siblings.indexOf(element) + 1) + ')'
 }
 
+function idOf(element: Element): string | undefined {
+  return element.id && element.id.length <= MAX_ID && ID_PATTERN.test(element.id) ? '#' + element.id : undefined
+}
+
+/** Join selector parts root to leaf, dropping whole ancestors that would push the result over the limit. */
+export function joinSelector(parts: readonly string[], limit = MAX_SELECTOR): string {
+  let selector = ''
+  for (let index = parts.length - 1; index >= 0; index -= 1) {
+    const part = parts[index]!
+    const next = selector ? part + ' > ' + selector : part
+    if (selector && next.length > limit) break
+    selector = next
+  }
+  return selector
+}
+
 /** A CSS path a coding agent can paste straight into a file search. */
 export function selectorFor(element: Element): string {
-  if (element.id && ID_PATTERN.test(element.id)) return '#' + element.id
+  const id = idOf(element)
+  if (id) return id
   const testId = element.getAttribute('data-testid')
-  if (testId) return '[data-testid="' + CSS.escape(testId) + '"]'
+  if (testId && testId.length <= MAX_TESTID) return '[data-testid="' + CSS.escape(testId) + '"]'
   const parts: string[] = []
   let current: Element | null = element
   for (let depth = 0; current && depth < 5; depth++) {
-    if (current.id && ID_PATTERN.test(current.id)) {
-      parts.unshift('#' + current.id)
+    const ancestorId = idOf(current)
+    if (ancestorId) {
+      parts.unshift(ancestorId)
       break
     }
     parts.unshift(nthOfType(current))
@@ -29,8 +49,7 @@ export function selectorFor(element: Element): string {
     if (!parent || parent.tagName === 'BODY' || parent.tagName === 'HTML') break
     current = parent
   }
-  const selector = parts.join(' > ')
-  return selector.length > MAX_SELECTOR ? selector.slice(-MAX_SELECTOR) : selector
+  return joinSelector(parts)
 }
 
 /** Markup with form values removed: a bug report should not carry a typed password. */

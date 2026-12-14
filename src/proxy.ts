@@ -41,7 +41,8 @@ function upstreamHeaders(req: IncomingMessage, options: ProxyOptions): Record<st
   headers.host = authority
   if (req.headers.origin) headers.origin = 'http://' + authority
   if (req.headers.host) headers['x-forwarded-host'] = req.headers.host
-  headers['x-forwarded-proto'] = 'http'
+  const proto = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0]?.trim().toLowerCase()
+  headers['x-forwarded-proto'] = proto === 'https' ? 'https' : 'http'
   // Only encodings this proxy can decode: a `zstd` document would arrive opaque and skip the injection.
   headers['accept-encoding'] = 'gzip, deflate, br'
   return headers
@@ -136,6 +137,7 @@ export function forward(req: IncomingMessage, res: ServerResponse, options: Prox
         size += chunk.length
         if (size > HTML_LIMIT) {
           streaming = true
+          options.log('HTML 超过 4 MiB，未注入批注脚本，已原样透传')
           const headers = { ...incoming.headers }
           delete headers['content-length']
           res.writeHead(status, headers)
