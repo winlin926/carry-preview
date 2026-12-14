@@ -1,5 +1,6 @@
 import { existsSync, realpathSync } from 'node:fs'
-import { isAbsolute, relative, sep } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, isAbsolute, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const name = 'mobile-review'
@@ -22,12 +23,16 @@ function inWorkspace(root, project) {
 }
 
 function mcpEntry() {
-  const dist = new URL('../../dist/', import.meta.url)
-  const entry = fileURLToPath(new URL('mcp.js', dist))
-  if (!existsSync(entry) || !existsSync(new URL('overlay.js', dist))) {
-    throw new Error('请在 mobile-review 仓库根目录运行 npm ci 和 npm run build，再通过 link: 加载插件目录。')
+  const roots = []
+  try {
+    roots.push(dirname(createRequire(import.meta.url).resolve('mobile-review/package.json')))
+  } catch {}
+  roots.push(fileURLToPath(new URL('../../', import.meta.url)))
+  for (const root of roots) {
+    const entry = join(root, 'dist', 'mcp.js')
+    if (existsSync(entry) && existsSync(join(root, 'dist', 'overlay.js'))) return entry
   }
-  return entry
+  throw new Error('找不到 mobile-review 内核的构建产物。从源码使用：在仓库根目录运行 npm ci 和 npm run build；从 npm 安装：请确认依赖 mobile-review 已安装。')
 }
 
 function serverConfig(entry) {

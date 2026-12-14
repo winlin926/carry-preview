@@ -1,9 +1,9 @@
 {
   "name": "dsh-mobile-review",
   "version": "1.0.0",
-  "private": true,
   "description": "Open the current project on a real phone and hand element notes to the agent in DeepSeek Harness.",
   "license": "MIT",
+  "author": "winlin926",
   "icon": "./icon.svg",
   "type": "module",
   "engines": {
@@ -15,8 +15,32 @@
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./locale/*.json": "./locale/*.json"
   },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" }
+  },
+  "dependencies": {
+    "mobile-review": "^1.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/winlin926/mobile-review.git",
+    "directory": "plugins/dsh-mobile-review"
+  },
+  "homepage": "https://github.com/winlin926/mobile-review/tree/main/plugins/dsh-mobile-review#readme",
+  "bugs": {
+    "url": "https://github.com/winlin926/mobile-review/issues"
   },
   "scripts": {
     "test": "node --test test.mjs"
