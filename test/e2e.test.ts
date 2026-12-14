@@ -16,15 +16,15 @@ it('runs the CLI, serves an injected page, stores a phone annotation and hands i
   await vi.waitFor(() => expect(existsSync(statePath)).toBe(true), { timeout: 10_000 })
   const state = JSON.parse(readFileSync(statePath, 'utf8')) as { port: number; token: string }
 
-  const health = await fetch('http://127.0.0.1:' + state.port + '/_carry_/health')
+  const health = await fetch('http://127.0.0.1:' + state.port + '/_mobile_review_/health')
   expect((await health.json()).port).toBe(state.port)
 
   const page = await fetch('http://127.0.0.1:' + state.port + '/')
   const html = await page.text()
-  expect(html).toContain('/_carry_/overlay.js')
+  expect(html).toContain('/_mobile_review_/overlay.js')
   expect(html).toContain('viewport-fit=cover')
 
-  const posted = await fetch('http://127.0.0.1:' + state.port + '/_carry_/feedback', {
+  const posted = await fetch('http://127.0.0.1:' + state.port + '/_mobile_review_/feedback', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -62,7 +62,7 @@ it('merges concurrent starts, isolates projects, closes WebSockets and stops on 
   const url = 'http://127.0.0.1:' + (await fixture.ready).port
   const { client, call, close } = await connectMcp(one)
   onTestFinished(close)
-  expect(client.getServerVersion()?.name).toBe('carry-preview')
+  expect(client.getServerVersion()?.name).toBe('mobile-review')
   const start = (projectDir: string) => call('start_preview', { projectDir, url })
   const [a, b, c] = await Promise.all([start(one), start(one), start(two)])
   expect(a.structuredContent).toMatchObject({ owned: true })
@@ -97,7 +97,7 @@ it('returns an actionable error for an offline project and does not create a ses
   const result = await call('start_preview', { projectDir, url: 'http://127.0.0.1:' + port })
   expect(result.isError).toBe(true)
   expect(result.text).toContain('无法连接')
-  expect(existsSync(join(projectDir, '.carry-preview'))).toBe(false)
+  expect(existsSync(join(projectDir, '.mobile-review'))).toBe(false)
 })
 
 it('shares a single running preview across two MCP processes without transferring ownership', async ({ onTestFinished }) => {

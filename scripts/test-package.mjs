@@ -27,17 +27,17 @@ function install(dir) {
   const root = join(dir, 'node_modules', pack.name)
   const size = gzipSync(readFileSync(join(root, 'dist', 'overlay.js'))).length
   assert.ok(size <= 10 * 1024, '批注脚本 gzip 超过 10 KiB')
-  for (const bin of ['carry-preview', 'carry-preview-mcp']) {
+  for (const bin of ['mobile-review', 'mobile-review-mcp']) {
     const command = process.platform === 'win32' ? bin + '.cmd' : bin
     assert.ok(existsSync(join(dir, 'node_modules', '.bin', command)), '安装后缺少命令 ' + command)
   }
-  assert.equal(npm(dir, 'exec', '--offline', '--', 'carry-preview', '--version'), pack.version)
+  assert.equal(npm(dir, 'exec', '--offline', '--', 'mobile-review', '--version'), pack.version)
   console.log(pack.filename, files.length + ' 个文件，包大小 ' + pack.size + ' B，批注脚本 gzip ' + size + ' B')
   return { root, version: pack.version }
 }
 
 async function checkMcp(version) {
-  const projectDir = mkdtempSync(join(process.cwd(), '.carry-test-首次 使用 '))
+  const projectDir = mkdtempSync(join(process.cwd(), '.mobile-review-test-首次 使用 '))
   const dev = startDevServer()
   try {
     const url = 'http://127.0.0.1:' + (await dev.ready).port
@@ -51,13 +51,13 @@ async function checkMcp(version) {
         const start = await mcp.call('start_preview', { projectDir, url })
         assert.ok(!start.isError, start.text)
         const page = await fetch(start.structuredContent.local)
-        assert.match(await page.text(), /data-carry-preview/)
+        assert.match(await page.text(), /data-mobile-review/)
         assert.equal((await mcp.call('get_mobile_feedback', { projectDir })).json().unresolved, 0)
         if (!standalone) assert.equal((await mcp.call('stop_preview', { projectDir })).json().stopped, true)
       } finally {
         await mcp.close()
       }
-      const state = JSON.parse(readFileSync(join(projectDir, '.carry-preview', 'state.json'), 'utf8'))
+      const state = JSON.parse(readFileSync(join(projectDir, '.mobile-review', 'state.json'), 'utf8'))
       assert.ok(state.stoppedAt, '预览未在停止或关闭 MCP 后回收')
     }
   } finally {
@@ -67,16 +67,16 @@ async function checkMcp(version) {
 }
 
 // Install outside the checkout so undeclared dependencies cannot resolve from its node_modules.
-const dir = mkdtempSync(join(tmpdir(), 'carry 验收 '))
+const dir = mkdtempSync(join(tmpdir(), 'mobile-review 验收 '))
 try {
   const { root, version } = install(dir)
-  process.env.CARRY_TEST_BIN = join(root, 'bin')
-  const run = (...args) => execFileSync(process.env.CARRY_TEST_NODE ?? process.execPath, args, {
+  process.env.MOBILE_REVIEW_TEST_BIN = join(root, 'bin')
+  const run = (...args) => execFileSync(process.env.MOBILE_REVIEW_TEST_NODE ?? process.execPath, args, {
     cwd: root, encoding: 'utf8', windowsHide: true,
   }).trim()
   console.log('运行时', run('--version'))
-  assert.equal(run('bin/carry-preview.js', '--version'), version)
-  assert.match(run('bin/carry-preview.js', '--help'), /--tunnel off/)
+  assert.equal(run('bin/mobile-review.js', '--version'), version)
+  assert.match(run('bin/mobile-review.js', '--help'), /--tunnel off/)
   run('dist/tunnel/index.js')
   await checkMcp(version)
   if (process.argv.includes('--browser')) {

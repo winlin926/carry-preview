@@ -4,7 +4,7 @@ import { STYLE } from './style.js'
 import { rectOf, targetOf } from './target.js'
 import { viewport } from './viewport.js'
 
-const HOST_ID = 'carry-preview-root'
+const HOST_ID = 'mobile-review-root'
 const BUTTON = `<button type="button" class="ball" aria-label="批注这个页面" aria-pressed="false">
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <path d="M4 9V6a2 2 0 0 1 2-2h3m6 0h3a2 2 0 0 1 2 2v3M4 15v3a2 2 0 0 0 2 2h3m6 0h3a2 2 0 0 0 2-2v-3"/>

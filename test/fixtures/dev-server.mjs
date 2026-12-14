@@ -6,8 +6,8 @@ import { gzipSync } from 'node:zlib'
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
 
 const PAGE = [
-  '<!doctype html><html><head><title>carry fixture</title></head><body>',
-  '<h1>carry fixture</h1>',
+  '<!doctype html><html><head><title>mobile-review fixture</title></head><body>',
+  '<h1>mobile-review fixture</h1>',
   '<div class="card"><button id="submit" class="primary">提交</button></div>',
   '<p id="ws">ws:pending</p>',
   '<script>',

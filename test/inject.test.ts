@@ -5,7 +5,7 @@ it('injects into the head and adds a cover viewport', () => {
   const html = injectOverlay('<html><head><title>t</title></head><body><h1>hi</h1></body></html>')
   expect(html).toBe(
     '<html><head><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
-      '<script src="/_carry_/overlay.js" data-carry-preview="1"></script><title>t</title></head>' +
+      '<script src="/_mobile_review_/overlay.js" data-mobile-review="1"></script><title>t</title></head>' +
       '<body><h1>hi</h1></body></html>',
   )
 })
@@ -13,7 +13,7 @@ it('injects into the head and adds a cover viewport', () => {
 it('keeps an existing viewport tag', () => {
   const html = injectOverlay('<html><head><meta name="viewport" content="width=device-width"></head><body></body></html>')
   expect(html.match(/name="viewport"/g)?.length).toBe(1)
-  expect(html).toContain('data-carry-preview')
+  expect(html).toContain('data-mobile-review')
 })
 
 it('leaves a document without a head alone', () => {

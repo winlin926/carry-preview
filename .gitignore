@@ -1,7 +1,7 @@
 node_modules/
 dist/
 *.tgz
-.carry-preview/
+.mobile-review/
 test-results/
 playwright-report/
-.carry-test-*/
+.mobile-review-test-*/

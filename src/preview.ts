@@ -4,7 +4,7 @@ import { basename, dirname, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { createToken } from './auth.js'
 import { renderQrPage } from './qr.js'
-import { createCarryServer, listen } from './server.js'
+import { createMobileReviewServer, listen } from './server.js'
 import { Store } from './store.js'
 import { lanAddresses } from './tunnel/lan.js'
 import type { TunnelChoice } from './tunnel/index.js'
@@ -55,7 +55,7 @@ function service(state: StateFile): URL {
 async function healthy(state: StateFile, signal: AbortSignal): Promise<boolean> {
   if (state.stoppedAt) return false
   try {
-    const response = await fetch('http://127.0.0.1:' + state.port + '/_carry_/health', {
+    const response = await fetch('http://127.0.0.1:' + state.port + '/_mobile_review_/health', {
       redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(800)]),
     })
     const info = await response.json()
@@ -123,7 +123,7 @@ async function launch(options: Options, store: Store, signal: AbortSignal): Prom
   const upstreamPort = Number(upstream.port || 80)
   let state: StateFile | undefined
   let tunnel: Tunnel | undefined
-  const server = createCarryServer({
+  const server = createMobileReviewServer({
     upstreamPort, upstreamHost: upstream.hostname.replace(/^\[|\]$/g, ''), token, store, log, startedAt,
     overlayScript: readFileSync(new URL('../dist/overlay.js', import.meta.url), 'utf8'),
     version: VERSION, localHosts: new Set(['localhost', '127.0.0.1', '::1', ...lan]),

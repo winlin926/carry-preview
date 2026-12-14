@@ -81,7 +81,7 @@ function deny(res: ServerResponse): void {
 
 function requestUrl(req: IncomingMessage): URL | undefined {
   try {
-    return new URL(req.url ?? '/', 'http://carry.local')
+    return new URL(req.url ?? '/', 'http://mobile-review.local')
   } catch {
     return undefined
   }
@@ -89,7 +89,7 @@ function requestUrl(req: IncomingMessage): URL | undefined {
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1'])
 
-export function createCarryServer(options: ServerOptions) {
+export function createMobileReviewServer(options: ServerOptions) {
   const sockets = new Set<Socket>()
   const receipts = new Map<string, string>()
   const server = createServer((req, res) => {
@@ -130,10 +130,10 @@ export function createCarryServer(options: ServerOptions) {
       res.end(options.overlayScript)
       return
     }
-    if (url.pathname === '/_carry_/health') {
+    if (url.pathname === '/_mobile_review_/health') {
       return json(res, 200, { ok: true, version: options.version, startedAt: options.startedAt, upstream: options.upstreamPort, port })
     }
-    if (url.pathname === '/_carry_/feedback' && req.method === 'POST') return receiveFeedback(req, res, options, receipts)
+    if (url.pathname === '/_mobile_review_/feedback' && req.method === 'POST') return receiveFeedback(req, res, options, receipts)
     if (url.pathname.startsWith(RESERVED_PREFIX)) return json(res, 404, { error: 'not found' })
     stripPreviewHeaders(req)
     forward(req, res, options)

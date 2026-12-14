@@ -5,7 +5,7 @@ import { connectMcp } from './fixtures/client.js'
 import { tempProject } from './helpers.js'
 
 function writeState(dir: string, port = 5199): void {
-  const stateDir = join(dir, '.carry-preview')
+  const stateDir = join(dir, '.mobile-review')
   mkdirSync(stateDir, { recursive: true })
   writeFileSync(
     join(stateDir, 'state.json'),
@@ -15,7 +15,7 @@ function writeState(dir: string, port = 5199): void {
 
 function writeFeedback(dir: string): void {
   writeFileSync(
-    join(dir, '.carry-preview', 'events.jsonl'),
+    join(dir, '.mobile-review', 'events.jsonl'),
     JSON.stringify({
       type: 'feedback',
       id: 'abc',
@@ -41,15 +41,15 @@ function writeFeedback(dir: string): void {
 
 it('serves both MCP entry points, reads legacy state late and resolves only real IDs', async ({ onTestFinished }) => {
   const dir = tempProject()
-  const { client, call, close } = await connectMcp(dir, { stateDir: join(dir, '.carry-preview'), standalone: true })
+  const { client, call, close } = await connectMcp(dir, { stateDir: join(dir, '.mobile-review'), standalone: true })
   onTestFinished(close)
-  expect(client.getServerVersion()?.name).toBe('carry-preview')
+  expect(client.getServerVersion()?.name).toBe('mobile-review')
   expect((await client.listTools()).tools.map((t) => t.name).sort()).toEqual([
     'get_mobile_feedback', 'resolve_feedback', 'start_preview', 'stop_preview',
   ])
   const empty = await call('get_mobile_feedback')
-  expect(empty.text).toContain('carry-preview <port>')
-  expect(empty.text).toContain('CARRY_PREVIEW_DIR')
+  expect(empty.text).toContain('mobile-review <port>')
+  expect(empty.text).toContain('MOBILE_REVIEW_DIR')
   writeState(dir)
   writeFeedback(dir)
   const payload = (await call('get_mobile_feedback')).json()

@@ -2,11 +2,11 @@ import { existsSync, realpathSync } from 'node:fs'
 import { isAbsolute, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const name = 'carry-preview'
+export const name = 'mobile-review'
 export const inject = ['mcpManager', 'workingDirectory', 'systemPrompt', 'tools']
 const prefix = 'mcp__' + name + '__'
-const SERVER = 'carry-preview'
-const ROW_ID = 'mcp-server-carry-preview'
+const SERVER = 'mobile-review'
+const ROW_ID = 'mcp-server-mobile-review'
 const ROW_MODULE = '@deepseek-ai/dsh-mcp-manager/server'
 const ROW_RETRY_MS = 150
 const ROW_ATTEMPTS = 60
@@ -25,7 +25,7 @@ function mcpEntry() {
   const dist = new URL('../../dist/', import.meta.url)
   const entry = fileURLToPath(new URL('mcp.js', dist))
   if (!existsSync(entry) || !existsSync(new URL('overlay.js', dist))) {
-    throw new Error('请在 carry-preview 仓库根目录运行 npm ci 和 npm run build，再通过 link: 加载插件目录。')
+    throw new Error('请在 mobile-review 仓库根目录运行 npm ci 和 npm run build，再通过 link: 加载插件目录。')
   }
   return entry
 }
@@ -59,7 +59,7 @@ export function apply(ctx) {
   const entry = mcpEntry()
   try {
     ctx.systemPrompt.context({
-      name: 'carry-preview:project', order: ctx.systemPrompt.getContextOrder('WORKING_DIRECTORY') + 1,
+      name: 'mobile-review:project', order: ctx.systemPrompt.getContextOrder('WORKING_DIRECTORY') + 1,
       required: true, interpolate: false,
       text: ({ agent }) => {
         if (!agent || ctx.workingDirectory.host(agent.session)) return ''
@@ -86,7 +86,7 @@ export function apply(ctx) {
     try {
       ctx.mcpManager.register(SERVER, serverConfig(entry))
     } catch (error) {
-      ctx.logger.warn('无法注册 carry-preview MCP 服务：' + errorText(error))
+      ctx.logger.warn('无法注册 mobile-review MCP 服务：' + errorText(error))
     }
   }
   if (!editor) {
@@ -97,7 +97,7 @@ export function apply(ctx) {
   let disposed = false
   let inserted = false
 
-  // A profile row is what makes carry-preview show under Connectors → Custom MCP servers.
+  // A profile row is what makes mobile-review show under Connectors → Custom MCP servers.
   // configEditor refuses writes inside a reload transaction, so wait for the current one to settle.
   async function ensureRow() {
     for (let attempt = 0; attempt < ROW_ATTEMPTS && !disposed; attempt += 1) {
@@ -110,11 +110,11 @@ export function apply(ctx) {
       } catch (error) {
         const message = errorText(error)
         if (/already exists/i.test(message)) {
-          ctx.logger.warn('carry-preview 的 MCP 配置行已存在，保留原配置。')
+          ctx.logger.warn('mobile-review 的 MCP 配置行已存在，保留原配置。')
           return
         }
         if (!/nested/i.test(message)) {
-          ctx.logger.warn('写入连接器配置行失败，回退运行时注册；连接器页不会显示 carry-preview 行：' + message)
+          ctx.logger.warn('写入连接器配置行失败，回退运行时注册；连接器页不会显示 mobile-review 行：' + message)
           if (!disposed && !hasServer(ctx, editor)) registerRuntime()
           return
         }
@@ -122,7 +122,7 @@ export function apply(ctx) {
       }
     }
     if (!disposed && !hasServer(ctx, editor)) {
-      ctx.logger.warn('等待 DSH 重载事务超时，已回退运行时注册；连接器页不会显示 carry-preview 行。')
+      ctx.logger.warn('等待 DSH 重载事务超时，已回退运行时注册；连接器页不会显示 mobile-review 行。')
       registerRuntime()
     }
   }
@@ -143,7 +143,7 @@ export function apply(ctx) {
       } catch (error) {
         const message = errorText(error)
         if (!/nested/i.test(message)) {
-          ctx.logger.warn('未能自动移除连接器里的 carry-preview 行，请在连接器 → 自定义 MCP 服务器中手动删除：' + message)
+          ctx.logger.warn('未能自动移除连接器里的 mobile-review 行，请在连接器 → 自定义 MCP 服务器中手动删除：' + message)
           return
         }
         await wait(ROW_RETRY_MS)
@@ -157,5 +157,5 @@ export function apply(ctx) {
       disposed = true
       if (inserted) void removeRow()
     }
-  }, 'carry-preview connector row')
+  }, 'mobile-review connector row')
 }

@@ -2,7 +2,7 @@ import { ACCENT, PRIMARY_BUTTON } from './theme.js'
 import type { TunnelChoice } from './tunnel/index.js'
 import type { StateFile } from './types.js'
 
-export const QR_PATH = '/_carry_/qr'
+export const QR_PATH = '/_mobile_review_/qr'
 
 export function connection(state: Pick<StateFile, 'port' | 'urls' | 'warning'>, tunnel?: TunnelChoice) {
   const publicUrl = tunnel === 'off' ? undefined : state.urls.public
@@ -52,7 +52,7 @@ button{border:0;border-radius:15px;width:100%;margin-top:24px;font:inherit;paddi
 a:focus-visible,button:focus-visible{outline:2px solid ${ACCENT};outline-offset:3px}
 ${PRIMARY_BUTTON}
 @media(prefers-color-scheme:dark){body{background:#101012;color:#f5f5f7}main{background:#1c1c1e}p,a{color:#b4b4bf}span{background:#143a2c;color:#73e8a9}}
-</style></head><body><main><header>carry-preview <span>${mode}</span></header>
+</style></head><body><main><header>mobile-review <span>${mode}</span></header>
 <h1>${escapeHtml(project)}</h1><p>${url ? '扫码预览。' : ''}${hint}</p>${preview}
 </main><script>
 const copy = document.querySelector('button')

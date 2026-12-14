@@ -1,10 +1,10 @@
-# carry-preview
+# mobile-review
 
 [English](README.md) · **简体中文**
 
 把电脑上的 `localhost` 页面直接扫到手机上看。哪里样式不对、交互有问题，直接在手机上点那个元素写一句批注——Claude Code、Cursor、Codex、DeepSeek Harness（DSH）等 AI 编程工具通过 MCP 读取后，就能连同元素选择器、位置、视口、安全区，以及当时的控制台报错和失败请求一起拿到，直接定位代码修改。
 
-业务项目零侵入，不需要装任何 SDK 或组件。`carry-preview` 只是在本地 dev server 前面套一层轻量代理，自动往 HTML 里注入一个小悬浮球；热更新（HMR）照常生效，AI 改完保存，手机页面秒刷新。
+业务项目零侵入，不需要装任何 SDK 或组件。`mobile-review` 只是在本地 dev server 前面套一层轻量代理，自动往 HTML 里注入一个小悬浮球；热更新（HMR）照常生效，AI 改完保存，手机页面秒刷新。
 
 > [!NOTE]
 > 当前为源码版本，尚未发布到 npm，请先按下面步骤从源码构建使用。
@@ -21,14 +21,14 @@
 环境需要 Node.js 22.18+（或 24.11+）和 npm，手机和电脑连同一个 Wi-Fi：
 
 ```bash
-git clone https://github.com/winlin926/carry-preview.git
-cd carry-preview
+git clone https://github.com/winlin926/mobile-review.git
+cd mobile-review
 npm ci
 npm run build
 npm run demo
 ```
 
-跑起来后会启动一个 Vite 示例页并在终端打出二维码。手机扫码进去后，点悬浮球 → 选「提交」按钮 → 写一句批注发出去。批注会存到 `test/fixtures/mobile/.carry-preview/`，按 `Ctrl+C` 退出。
+跑起来后会启动一个 Vite 示例页并在终端打出二维码。手机扫码进去后，点悬浮球 → 选「提交」按钮 → 写一句批注发出去。批注会存到 `test/fixtures/mobile/.mobile-review/`，按 `Ctrl+C` 退出。
 
 ## 接入 AI 编程工具（MCP）
 
@@ -36,7 +36,7 @@ npm run demo
 
 ```bash
 npm link
-carry-preview --version
+mobile-review --version
 ```
 
 然后在你的 AI 客户端（Claude Code、Cursor、DSH 等）里加一个 stdio 类型的 MCP 服务：
@@ -44,7 +44,7 @@ carry-preview --version
 ```json
 {
   "mcpServers": {
-    "carry-preview": { "command": "carry-preview", "args": ["mcp"] }
+    "mobile-review": { "command": "mobile-review", "args": ["mcp"] }
   }
 }
 ```
@@ -73,7 +73,7 @@ carry-preview --version
 先按平时习惯起好前端项目，然后在项目目录里带上 dev server 端口运行：
 
 ```bash
-carry-preview 5173 --tunnel off
+mobile-review 5173 --tunnel off
 ```
 
 | 参数 | 说明 |
@@ -83,7 +83,7 @@ carry-preview 5173 --tunnel off
 | `--tunnel tailscale` / `--tunnel cloudflare` | 强制走指定的内网穿透方案。需要本机已装好对应工具（Funnel 需先在 tailnet 里开启）。 |
 | `--listen <port>` | 预览监听端口，默认 `5180`，被占了自动换空闲端口；填 `0` 表示随机端口。 |
 | `--upstream <host>` | 本地 dev server 的主机地址，默认 `127.0.0.1`。 |
-| `--dir <path>` | 批注和运行状态的存放目录，默认 `.carry-preview/`。 |
+| `--dir <path>` | 批注和运行状态的存放目录，默认 `.mobile-review/`。 |
 | `--quiet` | 不在终端打印二维码。 |
 
 内网穿透链路必须先通过健康检查，确认真能通才会生成公网二维码。用 CLI 跑预览时收到的批注，MCP 这边也能直接读到。
@@ -103,7 +103,7 @@ carry-preview 5173 --tunnel off
 - **只用于本地开发调试**：预览链接和二维码里带着访问 Token，谁拿到链接就能访问你的本地页面，别发给外人。
 - **切勿套在生产环境上**：局域网走明文 HTTP（电脑扫码页仅限本机访问）；为了注入悬浮球脚本，代理会改写 `Host` / `Origin` 并移除 HTML 响应里的 `Content-Security-Policy` 头。
 - **尽量用测试数据**：页面文案、URL 和控制台日志都会随批注一起交给 AI，建议用测试账号调试。
-- **批注文件默认不进 Git**：所有批注和状态都存在项目的 `.carry-preview/` 下，已自动写入忽略规则，请勿手动提交或分享。
+- **批注文件默认不进 Git**：所有批注和状态都存在项目的 `.mobile-review/` 下，已自动写入忽略规则，请勿手动提交或分享。
 
 ## 环境要求
 

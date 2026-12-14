@@ -4,7 +4,7 @@
 
 ## Install
 
-carry-preview isn't on npm yet. Clone the repository and build it first, as described in the [README](README.md):
+mobile-review isn't on npm yet. Clone the repository and build it first, as described in the [README](README.md):
 
 ```bash
 npm ci
@@ -17,34 +17,34 @@ To use it in other projects, pick one of these options.
 
 | Option | Steps | Notes |
 | --- | --- | --- |
-| Link a global command | Run `npm link` in the repository, then run `carry-preview --help` from any folder. | Undo with `npm unlink -g carry-preview`. |
-| Point to the build | Run `node bin/carry-preview.js --version` in the repository, then use the absolute path in your MCP config. | Keep the repository and its `node_modules`. Rebuild and restart the MCP server after changing the source. |
+| Link a global command | Run `npm link` in the repository, then run `mobile-review --help` from any folder. | Undo with `npm unlink -g mobile-review`. |
+| Point to the build | Run `node bin/mobile-review.js --version` in the repository, then use the absolute path in your MCP config. | Keep the repository and its `node_modules`. Rebuild and restart the MCP server after changing the source. |
 | Install a local package | Run `npm pack` in the repository, copy the `.tgz` file to an empty folder and install it there, as shown below. | Requires Node.js 20.18.1 or later. Use the file name that `npm pack` prints. |
 
 ```bash
 npm init -y
-npm install ./carry-preview-1.0.0.tgz
-npm exec --offline -- carry-preview --version
+npm install ./mobile-review-1.0.0.tgz
+npm exec --offline -- mobile-review --version
 ```
 
 ## Configure your coding agent
 
-carry-preview uses the stdio transport. If the global command works, set the command to `carry-preview` with the argument `mcp`.
+mobile-review uses the stdio transport. If the global command works, set the command to `mobile-review` with the argument `mcp`.
 
 Desktop apps on Windows often can't find global npm commands. In that case, run `node -p "process.execPath"` to find Node.js, and use absolute paths for both Node.js and the script. Forward slashes work in JSON on Windows.
 
 ```json
 {
   "mcpServers": {
-    "carry-preview": {
+    "mobile-review": {
       "command": "C:/Program Files/nodejs/node.exe",
-      "args": ["F:/projects/carry-preview/bin/carry-preview.js", "mcp"]
+      "args": ["F:/projects/mobile-review/bin/mobile-review.js", "mcp"]
     }
   }
 }
 ```
 
-For a local package install, use `node_modules/carry-preview/bin/carry-preview.js` inside the install folder. You can also pass `bin/carry-preview-mcp.js` as the only argument instead of `carry-preview.js mcp`.
+For a local package install, use `node_modules/mobile-review/bin/mobile-review.js` inside the install folder. You can also pass `bin/mobile-review-mcp.js` as the only argument instead of `mobile-review.js mcp`.
 
 After saving the config, check that your host lists the four tools: `start_preview`, `get_mobile_feedback`, `resolve_feedback` and `stop_preview`. If your host supports skills, add [SKILL.md](SKILL.md).
 
@@ -74,11 +74,11 @@ Test on Android Chrome first, then repeat on iPhone Safari. Record the device, b
 | Problem | What to check |
 | --- | --- |
 | A file in `dist` can't be found | Run `npm ci` and `npm run build` in the repository, and check the script path your host uses. |
-| `carry-preview mcp` prints nothing in a terminal | That's expected. It waits for protocol messages from a host. Check the tool list in your host, or run `carry-preview --version` in the terminal. |
+| `mobile-review mcp` prints nothing in a terminal | That's expected. It waits for protocol messages from a host. Check the tool list in your host, or run `mobile-review --version` in the terminal. |
 | No QR code for the phone | Make sure the computer has a Wi-Fi or wired IPv4 address. If only loopback or virtual adapters are available, reconnect and start the preview again. |
 | The phone can't open the page | Check that the phone can reach the computer, that the network doesn't isolate guest devices, and that you're using the port shown in the terminal. |
 | The link has expired | The preview restarted. Scan the new QR code. |
 | 502 error | Check on the computer that the dev server still responds at the same host and port. |
 | No floating button | Check that the page is the top-level document, has a `<head>`, and that any CSP `<meta>` tag allows same-origin scripts. |
-| The agent can't find notes | Use the same `projectDir` for all four tools. For older single-project setups, `CARRY_PREVIEW_DIR` should point to the `.carry-preview` folder. |
-| The page opens but doesn't hot reload | Check that hot reload works without carry-preview, and that the dev server doesn't hard-code the WebSocket host or port. |
+| The agent can't find notes | Use the same `projectDir` for all four tools. For older single-project setups, `MOBILE_REVIEW_DIR` should point to the `.mobile-review` folder. |
+| The page opens but doesn't hot reload | Check that hot reload works without mobile-review, and that the dev server doesn't hard-code the WebSocket host or port. |

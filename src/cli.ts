@@ -5,15 +5,15 @@ import { connection, terminalQr } from './qr.js'
 import { STATE_DIR_NAME } from './store.js'
 import { VERSION } from './version.js'
 
-const USAGE = `carry-preview <upstream-port> [options]
-carry-preview mcp                            启动 MCP stdio 服务
+const USAGE = `mobile-review <upstream-port> [options]
+mobile-review mcp                            启动 MCP stdio 服务
 
-  同网预览示例    carry-preview 5173 --tunnel off
+  同网预览示例    mobile-review 5173 --tunnel off
 
   --listen <port>                            监听端口（默认 5180，占用则随机）
   --tunnel auto|tailscale|cloudflare|off     公网通道（默认 auto）
   --upstream <host>                          上游主机（默认 127.0.0.1）
-  --dir <path>                               状态目录（默认 <cwd>/.carry-preview）
+  --dir <path>                               状态目录（默认 <cwd>/.mobile-review）
   --quiet                                    省略终端二维码
   -v, --version                              显示版本号
   -h, --help                                 显示帮助`
@@ -38,7 +38,7 @@ function parse() {
   }
   const port = positionals[0]
   if (positionals.length !== 1 || !port || !/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
-    throw new Error('需要一个上游端口，例如 carry-preview 5173 --tunnel off')
+    throw new Error('需要一个上游端口，例如 mobile-review 5173 --tunnel off')
   }
   const listen = values.listen ?? values.port
   if (listen !== undefined && (!/^\d+$/.test(listen) || Number(listen) > 65535)) {
@@ -67,14 +67,14 @@ async function main() {
   try {
     const state = await previews.start({ dir, upstream, ...settings, log })
     const { url, hint, qrPage, warning } = connection(state, settings.tunnel)
-    log('carry-preview ' + VERSION + (state.pid === process.pid ? ' · 真机预览已启动' : ' · 复用已有预览'))
+    log('mobile-review ' + VERSION + (state.pid === process.pid ? ' · 真机预览已启动' : ' · 复用已有预览'))
     log('上游    ' + upstream.origin)
     for (const address of state.urls.lan) log('局域网  ' + address)
     log('本机    ' + state.urls.local)
     if (state.urls.public && settings.tunnel !== 'off') log('公网    ' + state.urls.public)
     if (url) log('扫码页  ' + qrPage)
     log('批注    ' + join(dir, 'events.jsonl'))
-    log('MCP     carry-preview mcp')
+    log('MCP     mobile-review mcp')
     if (warning) log(warning)
     log(hint)
     if (url && !quiet) process.stdout.write(await terminalQr(url) + '\n')

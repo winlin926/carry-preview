@@ -19,8 +19,8 @@ beforeEach(() => {
 it('only returns a verified public URL', async () => {
   vi.mocked(request).mockResolvedValue({ statusCode: 200, body: { json: async () => ({ ok: true, port: 5181 }) } } as never)
   expect((await openPublic({ ...options, signal: new AbortController().signal })).url).toBe(url)
-  expect(request).toHaveBeenCalledWith(url + '/_carry_/health', expect.objectContaining({
-    headers: { 'x-carry-token': 'session-token' },
+  expect(request).toHaveBeenCalledWith(url + '/_mobile_review_/health', expect.objectContaining({
+    headers: { 'x-mobile-review-token': 'session-token' },
   }))
   expect(destroy).toHaveBeenCalledOnce()
   expect(stop).not.toHaveBeenCalled()

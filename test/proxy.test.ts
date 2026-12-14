@@ -1,6 +1,6 @@
 import { request } from 'node:http'
 import { afterAll, beforeAll, expect, it } from 'vitest'
-import { createCarryServer, listen } from '../src/server.js'
+import { createMobileReviewServer, listen } from '../src/server.js'
 import { Store } from '../src/store.js'
 import { startDevServer } from './fixtures/dev-server.mjs'
 import { tempProject } from './helpers.js'
@@ -40,16 +40,16 @@ const dev = startDevServer(0)
 const logs: string[] = []
 let upstreamPort = 0
 let port = 0
-let server: ReturnType<typeof createCarryServer>
+let server: ReturnType<typeof createMobileReviewServer>
 
 beforeAll(async () => {
   const ready = (await dev.ready) as { port: number }
   upstreamPort = ready.port
-  server = createCarryServer({
+  server = createMobileReviewServer({
     upstreamPort,
     token: 'test-token',
     store: new Store(tempProject()),
-    overlayScript: 'window.__carryTest = 1',
+    overlayScript: 'window.__mobileReviewTest = 1',
     version: '0.0.0-test',
     localHosts: new Set(['127.0.0.1', 'localhost']),
     log: (message: string) => logs.push(message),
@@ -66,7 +66,7 @@ it('injects the annotation script and a cover viewport into an HTML document', a
   const reply = await call(port, '/')
   const body = reply.body.toString('utf8')
   expect(reply.status).toBe(200)
-  expect(body).toContain('/_carry_/overlay.js')
+  expect(body).toContain('/_mobile_review_/overlay.js')
   expect(body).toContain('viewport-fit=cover')
   expect(reply.headers['content-encoding']).toBeUndefined()
 })
@@ -81,7 +81,7 @@ it('injects after decompressing a gzip document', async () => {
   const reply = await call(port, '/gzip')
   const body = reply.body.toString('utf8')
   expect(reply.headers['content-encoding']).toBeUndefined()
-  expect(body).toContain('/_carry_/overlay.js')
+  expect(body).toContain('/_mobile_review_/overlay.js')
 })
 
 it('passes binary bodies through untouched', async () => {
@@ -96,9 +96,9 @@ it('passes upstream errors through', async () => {
 })
 
 it('serves the overlay script', async () => {
-  const reply = await call(port, '/_carry_/overlay.js')
+  const reply = await call(port, '/_mobile_review_/overlay.js')
   expect(reply.status).toBe(200)
-  expect(reply.body.toString('utf8')).toContain('__carryTest')
+  expect(reply.body.toString('utf8')).toContain('__mobileReviewTest')
 })
 
 it('refuses a tunnel host without the token', async () => {
@@ -109,13 +109,13 @@ it('refuses a tunnel host without the token', async () => {
 it('accepts a tunnel host once the token is presented, then sets the cookie', async () => {
   const reply = await call(port, '/?k=test-token', { host: 'demo.trycloudflare.com' })
   expect(reply.status).toBe(302)
-  expect(String(reply.headers['set-cookie'])).toContain('carry_preview_' + port + '=test-token')
+  expect(String(reply.headers['set-cookie'])).toContain('mobile_review_' + port + '=test-token')
 })
 
 it('replaces an expired browser cookie when a new QR link is scanned', async () => {
-  const reply = await call(port, '/?k=test-token', { host: 'demo.trycloudflare.com', cookie: 'carry_preview_' + port + '=previous-session' })
+  const reply = await call(port, '/?k=test-token', { host: 'demo.trycloudflare.com', cookie: 'mobile_review_' + port + '=previous-session' })
   expect(reply.status).toBe(302)
-  expect(String(reply.headers['set-cookie'])).toContain('carry_preview_' + port + '=test-token')
+  expect(String(reply.headers['set-cookie'])).toContain('mobile_review_' + port + '=test-token')
 })
 
 it('proxies a WebSocket upgrade', async () => {
@@ -142,7 +142,7 @@ it('strips a strict CSP from the injected document and says so', async () => {
   const reply = await call(port, '/csp')
   expect(reply.status).toBe(200)
   expect(reply.headers['content-security-policy']).toBeUndefined()
-  expect(reply.body.toString('utf8')).toContain('/_carry_/overlay.js')
+  expect(reply.body.toString('utf8')).toContain('/_mobile_review_/overlay.js')
   expect(logs.some((line) => line.includes('CSP'))).toBe(true)
 })
 
@@ -154,31 +154,31 @@ it('rewrites a loopback redirect into a relative location', async () => {
 
 it('keeps browser credentials separate across ports and strips them upstream', async () => {
   const host = 'demo.trycloudflare.com'
-  const other = 'carry_preview_9999=test-token'
+  const other = 'mobile_review_9999=test-token'
   expect((await call(port, '/', { host, cookie: other })).status).toBe(401)
-  const cookie = other + '; user=demo; carry_preview_' + port + '=test-token'
+  const cookie = other + '; user=demo; mobile_review_' + port + '=test-token'
   expect((await call(port, '/', { host, cookie })).status).toBe(200)
   expect(dev.requests.at(-1)?.cookie).toBe('user=demo')
-  expect((await call(port, '/_carry_/qr', { host, cookie })).status).toBe(401)
+  expect((await call(port, '/_mobile_review_/qr', { host, cookie })).status).toBe(401)
 })
 
 it('rejects cross-origin feedback and accepts the page own origin', async () => {
   const body = JSON.stringify({ target: { selector: '#submit' }, note: 'x' })
-  const post = (headers: Record<string, string>, host?: string, cookie?: string) => call(port, '/_carry_/feedback', {
+  const post = (headers: Record<string, string>, host?: string, cookie?: string) => call(port, '/_mobile_review_/feedback', {
     method: 'POST', host, cookie, body, headers: { 'content-type': 'application/json', ...headers },
   })
   expect((await post({ origin: 'https://evil.example' })).status).toBe(403)
   expect((await post({ origin: 'http://127.0.0.1:' + port })).status).toBe(200)
   const tunnel = await post(
     { origin: 'https://demo.trycloudflare.com', 'x-forwarded-proto': 'https' },
-    'demo.trycloudflare.com', 'carry_preview_' + port + '=test-token',
+    'demo.trycloudflare.com', 'mobile_review_' + port + '=test-token',
   )
   expect(tunnel.status).toBe(200)
 })
 
 it('keeps the https scheme upstream when the request arrived through an https tunnel', async () => {
   const reply = await call(port, '/', {
-    host: 'demo.trycloudflare.com', cookie: 'carry_preview_' + port + '=test-token',
+    host: 'demo.trycloudflare.com', cookie: 'mobile_review_' + port + '=test-token',
     headers: { 'x-forwarded-proto': 'https' },
   })
   expect(reply.status).toBe(200)

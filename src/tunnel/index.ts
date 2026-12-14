@@ -22,7 +22,7 @@ export async function verifyPublic(url: string, port: number, token: string, sig
     // DNS for a new tunnel can take a few seconds to propagate.
     while (!deadline.aborted) {
       try {
-        const response = await request(url + '/_carry_/health', {
+        const response = await request(url + '/_mobile_review_/health', {
           dispatcher, headers: { [TOKEN_HEADER]: token },
           signal: AbortSignal.any([deadline, AbortSignal.timeout(2500)]),
         })

@@ -1,4 +1,4 @@
-# carry-preview project instructions
+# mobile-review project instructions
 
 ## Scope
 
@@ -16,7 +16,7 @@
 
 ## Runtime data
 
-- User feedback and run state live only in .carry-preview/ under the target project; never include them in source control or package artifacts.
+- User feedback and run state live only in .mobile-review/ under the target project; never include them in source control or package artifacts.
 - State replacement must be atomic. Event appends must not overwrite records written by the concurrently running CLI and MCP processes.
 
 ## Release

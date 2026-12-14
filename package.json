@@ -1,5 +1,5 @@
 {
-  "name": "carry-preview",
+  "name": "mobile-review",
   "version": "1.0.0",
   "description": "Open your localhost dev server on a real phone, tap any element to leave a note, and let your coding agent read it over MCP and fix the code.",
   "type": "module",
@@ -19,8 +19,8 @@
     "node": ">=20.18.1"
   },
   "bin": {
-    "carry-preview": "./bin/carry-preview.js",
-    "carry-preview-mcp": "./bin/carry-preview-mcp.js"
+    "mobile-review": "./bin/mobile-review.js",
+    "mobile-review-mcp": "./bin/mobile-review-mcp.js"
   },
   "files": [
     "bin",
@@ -41,7 +41,7 @@
     "test:package": "node scripts/test-package.mjs",
     "demo": "node scripts/demo.mjs",
     "prepack": "npm run build",
-    "start": "node bin/carry-preview.js"
+    "start": "node bin/mobile-review.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -60,6 +60,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/winlin926/carry-preview.git"
+    "url": "git+https://github.com/winlin926/mobile-review.git"
   }
 }

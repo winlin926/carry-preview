@@ -1,5 +1,5 @@
 ---
-name: carry-preview
+name: mobile-review
 description: Preview the current frontend project on the user's phone, show the QR code, read the notes they leave on page elements, and mark them resolved after fixing. Use when the user asks to preview, test or check the project on a phone or real device, or to read phone feedback.
 ---
 

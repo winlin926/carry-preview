@@ -2,10 +2,10 @@ import { randomBytes } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 
 function cookieName(port: number): string {
-  return 'carry_preview_' + port
+  return 'mobile_review_' + port
 }
 
-export const TOKEN_HEADER = 'x-carry-token'
+export const TOKEN_HEADER = 'x-mobile-review-token'
 
 export function createToken(): string {
   return randomBytes(18).toString('base64url')
@@ -50,7 +50,7 @@ export function cookieHeader(port: number, token: string, secure: boolean): stri
 export function stripPreviewHeaders(req: IncomingMessage): void {
   delete req.headers[TOKEN_HEADER]
   const cookies = req.headers.cookie?.split(';').map((part) => part.trim())
-    .filter((part) => !/^carry_preview_\d+=/.test(part)).join('; ')
+    .filter((part) => !/^mobile_review_\d+=/.test(part)).join('; ')
   if (cookies) req.headers.cookie = cookies
   else delete req.headers.cookie
 }

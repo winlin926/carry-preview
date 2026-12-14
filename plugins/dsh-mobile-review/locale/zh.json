@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Carry Preview 真机预览",
+    "title": "手机真机预览调试",
     "description": "在手机上打开当前项目，点选页面元素写下批注，交给 Agent 直接修改代码。"
   }
 }

@@ -1,4 +1,4 @@
-/** Records appended to .carry-preview/events.jsonl, one JSON per line. */
+/** Records appended to .mobile-review/events.jsonl, one JSON per line. */
 
 export interface TargetInfo {
   selector: string

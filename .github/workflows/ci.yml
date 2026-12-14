@@ -22,7 +22,7 @@ jobs:
           node-version: '20.18.1'
       - name: Use the minimum runtime for MCP subprocesses
         if: runner.os == 'Linux'
-        run: echo "CARRY_TEST_NODE=$(command -v node)" >> "$GITHUB_ENV"
+        run: echo "MOBILE_REVIEW_TEST_NODE=$(command -v node)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}

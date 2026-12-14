@@ -34,7 +34,7 @@ it('falls back to a system port when the default 5180 is busy', async () => {
   await vi.waitFor(() => expect(existsSync(statePath)).toBe(true), { timeout: 10_000 })
   const state = JSON.parse(readFileSync(statePath, 'utf8')) as { port: number }
   expect(state.port).not.toBe(5180)
-  const health = await fetch('http://127.0.0.1:' + state.port + '/_carry_/health')
+  const health = await fetch('http://127.0.0.1:' + state.port + '/_mobile_review_/health')
   expect(health.ok).toBe(true)
   expect((await health.json()).port).toBe(state.port)
 })
@@ -44,7 +44,7 @@ async function expectFailure(args: readonly string[], message: string) {
   await expect(promisify(execFile)(process.execPath, [cli, ...args], {
     cwd, timeout: 5000, windowsHide: true,
   })).rejects.toMatchObject({ code: 1, stderr: expect.stringContaining(message) })
-  expect(existsSync(join(cwd, '.carry-preview', 'state.json'))).toBe(false)
+  expect(existsSync(join(cwd, '.mobile-review', 'state.json'))).toBe(false)
 }
 
 it('fails clearly when an explicit port is busy', async () => {

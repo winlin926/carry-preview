@@ -14,7 +14,7 @@ let qrPage: string
 let mobile: string | undefined
 
 test.beforeAll(async () => {
-  root = mkdtempSync(join(process.cwd(), '.carry-test-mobile-'))
+  root = mkdtempSync(join(process.cwd(), '.mobile-review-test-mobile-'))
   for (const file of ['index.html', 'style.css']) cpSync(join('test/fixtures/mobile', file), join(root, file))
   dev = await createServer({ root, configFile: false, server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
   await dev.listen()
@@ -67,7 +67,7 @@ test('captures at selection, retries once and hands off to MCP', async ({ page }
   })
   const note = page.getByLabel('备注')
   await note.fill('按钮有点窄')
-  await page.route('**/_carry_/feedback', async (route) => {
+  await page.route('**/_mobile_review_/feedback', async (route) => {
     const response = await route.fetch()
     expect(response.ok()).toBe(true)
     await route.abort()

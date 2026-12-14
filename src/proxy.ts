@@ -91,7 +91,7 @@ function upstreamFailure(res: ServerResponse, status: number, message: string): 
   const html =
     '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<body style="font:16px/1.6 -apple-system,system-ui,sans-serif;padding:32px;color:#111;background:#fff">' +
-    '<h1 style="font-size:18px">carry-preview</h1><p>' + message + '</p>' +
+    '<h1 style="font-size:18px">mobile-review</h1><p>' + message + '</p>' +
     '<p style="color:#666">请先启动本地开发服务，然后刷新页面。</p></body>'
   res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
   res.end(html)

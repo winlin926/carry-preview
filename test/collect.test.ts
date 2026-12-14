@@ -25,7 +25,7 @@ it('records one failure per reuse of an XMLHttpRequest and ignores feedback', ()
     console: { error() {}, warn() {} }, addEventListener() {}, fetch, XMLHttpRequest: Xhr,
   } as unknown as Window & typeof globalThis)
   const xhr = new Xhr()
-  for (const url of ['/one', '/two', '/_carry_/feedback']) {
+  for (const url of ['/one', '/two', '/_mobile_review_/feedback']) {
     xhr.open('GET', url)
     xhr.send()
   }

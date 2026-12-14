@@ -1,4 +1,4 @@
-# carry-preview 开发规划
+# mobile-review 开发规划
 
 ## 第一阶段 · 独立内核与 npm 首发
 
@@ -22,18 +22,18 @@
   - 记录（2026-12-15，用户本机实测）：iPhone Safari 与 Android Chrome 均完成扫码打开示例页、点选元素写备注并发送、Agent 读取批注、修改样式后热更新、手机数据网络经公网通道访问、停止预览后开发服务仍在。
 - [x] 同时打开两个项目，分别启动、读取和处理批注。重复请求不增加预览进程，停止一个项目后另一个仍可访问。
   - 记录（2026-12-15，DSH 实测）：app-a（预览 5180，dev 5173）与 app-b（预览 65230，dev 5174）同时在线，页面分别为「验收 A」和「验收 B」；重复请求 app-b 返回同一端口 65230、同一 startedAt 与同一进程，无新增监听端口；手机在两页分别发送备注后，两个会话各自只读到自己项目的 1 条并能各自标记已处理（ack 互不影响）；停止 app-a 后其预览端口立即拒绝连接、app-b 仍返回 200，两个开发服务都保持 200。之后已停止 app-b 并清理测试用开发服务。
-- [ ] 独立 CLI 和标准 MCP 均可脱离 DSH 使用。真机验收通过后，先将 `carry-preview` 发布到 npm。
+- [ ] 独立 CLI 和标准 MCP 均可脱离 DSH 使用。真机验收通过后，先将 `mobile-review` 发布到 npm。
 
 ## 第二阶段 · DSH 薄壳插件
 
-内核在 npm 可安装后，在本仓库的 `plugins/dsh-carry-preview/` 开发薄壳并上架 DSH 插件市场。薄壳只负责注册内核 MCP、传递当前项目上下文，并在停用或卸载时清理自身注册。注册优先写入受管的 `mcp-server-carry-preview` 服务器行，使 `carry-preview` 显示在 DSH「插件 → 连接器 → 自定义 MCP 服务器」中；配置编辑器不可用时退回运行时注册。验证用户无需安装远控插件或手写 MCP 配置即可发起同一句预览请求。
+内核在 npm 可安装后，在本仓库的 `plugins/dsh-mobile-review/` 开发薄壳并上架 DSH 插件市场。薄壳只负责注册内核 MCP、传递当前项目上下文，并在停用或卸载时清理自身注册。注册优先写入受管的 `mcp-server-mobile-review` 服务器行，使 `mobile-review` 显示在 DSH「插件 → 连接器 → 自定义 MCP 服务器」中；配置编辑器不可用时退回运行时注册。验证用户无需安装远控插件或手写 MCP 配置即可发起同一句预览请求。
 内核与薄壳发布到 npm 后，向 awesome-dsh-plugin（dsh-plugin-catalog）提 PR 收录；该索引收录已发布 npm、声明了 `dsh.bundle` 并支持 `dsh plugin add` 的插件，插件市场的版本说明写明当前支持的 DSH 版本。
 
 ## 第三阶段 · 远控面板入口
 
-确认插件市场能搜到并安装 `dsh-carry-preview` 后，再在 `dsh-carry` 控制面板加入配套工具卡片。卡片只检测插件状态并展示用法或安装入口。宿主不支持直接安装时提供安装指引。MCP 注册始终由薄壳负责，卡片不重复注册。
+确认插件市场能搜到并安装 `dsh-mobile-review` 后，再在 `dsh-carry` 控制面板加入配套工具卡片。卡片只检测插件状态并展示用法或安装入口。宿主不支持直接安装时提供安装指引。MCP 注册始终由薄壳负责，卡片不重复注册。
 
 ## 版本与发布约定
 
-- 仓库根与 `plugins/dsh-carry-preview` 的 `package.json` 版本与 Git tag 一致（如 `1.0.0` ↔ `v1.0.0`）。
-- GitHub Release 标题：`Carry Preview 1.0`。修补丁 `v1.0.1` / `Carry Preview 1.0.1`；新功能 `v1.1.0` / `Carry Preview 1.1`；不兼容大改 `v2.0.0` / `Carry Preview 2.0`（标题省略末尾 `.0`）。
+- 仓库根与 `plugins/dsh-mobile-review` 的 `package.json` 版本与 Git tag 一致（如 `1.0.0` ↔ `v1.0.0`）。
+- GitHub Release 标题：`Mobile Review 1.0`。修补丁 `v1.0.1` / `Mobile Review 1.0.1`；新功能 `v1.1.0` / `Mobile Review 1.1`；不兼容大改 `v2.0.0` / `Mobile Review 2.0`（标题省略末尾 `.0`）。

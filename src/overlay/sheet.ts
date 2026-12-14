@@ -76,7 +76,7 @@ export function createSheet(root: ShadowRoot, onClose: () => void) {
     const timeout = setTimeout(() => controller.abort(), 12_000)
     let sent = false
     try {
-      const response = await fetch('/_carry_/feedback', {
+      const response = await fetch('/_mobile_review_/feedback', {
         method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal,
         body: JSON.stringify({ ...picked, requestId, note: note.value.trim() }),
       })

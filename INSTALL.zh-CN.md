@@ -4,7 +4,7 @@
 
 ## 安装方式
 
-`carry-preview` 尚未发布到 npm，请先克隆仓库并在根目录构建一次（需要 Node.js `^22.18.0`、`^24.11.0` 或 `>=26.0.0`）：
+`mobile-review` 尚未发布到 npm，请先克隆仓库并在根目录构建一次（需要 Node.js `^22.18.0`、`^24.11.0` 或 `>=26.0.0`）：
 
 ```bash
 npm ci
@@ -17,34 +17,34 @@ npm run build
 
 | 方式 | 操作步骤 | 适用说明 |
 | --- | --- | --- |
-| 全局 `npm link`（最省事） | 在仓库根目录运行 `npm link`，再到任意目录跑 `carry-preview --help` 确认生效。 | 卸载用 `npm unlink -g carry-preview`。 |
-| 直接指绝对路径 | 在仓库里跑 `node bin/carry-preview.js --version` 确认能跑，然后在 MCP 配置里直接填脚本绝对路径。 | 仓库目录和 `node_modules` 不能删；改完源码重新 `npm run build` 并重启 MCP 即可。 |
+| 全局 `npm link`（最省事） | 在仓库根目录运行 `npm link`，再到任意目录跑 `mobile-review --help` 确认生效。 | 卸载用 `npm unlink -g mobile-review`。 |
+| 直接指绝对路径 | 在仓库里跑 `node bin/mobile-review.js --version` 确认能跑，然后在 MCP 配置里直接填脚本绝对路径。 | 仓库目录和 `node_modules` 不能删；改完源码重新 `npm run build` 并重启 MCP 即可。 |
 | 打包成 `.tgz` 本地安装 | 在仓库里跑 `npm pack`，把生成的 `.tgz` 拷到目标目录按下面命令安装。 | 运行需要 Node.js `20.18.1+`，文件名以 `npm pack` 实际输出为准。 |
 
 ```bash
 npm init -y
-npm install ./carry-preview-1.0.0.tgz
-npm exec --offline -- carry-preview --version
+npm install ./mobile-review-1.0.0.tgz
+npm exec --offline -- mobile-review --version
 ```
 
 ## 接入 AI 编程工具（MCP 配置）
 
-`carry-preview` 走标准 stdio 协议。全局命令可用时，在客户端的 MCP 配置里填命令 `carry-preview`、参数 `["mcp"]` 即可。
+`mobile-review` 走标准 stdio 协议。全局命令可用时，在客户端的 MCP 配置里填命令 `mobile-review`、参数 `["mcp"]` 即可。
 
 **Windows 桌面端避坑**：很多桌面版 AI 客户端读不到 npm 的全局 PATH。遇到这种情况，先在终端跑 `node -p "process.execPath"` 拿到 `node.exe` 的完整路径，把 `command` 和脚本路径全写成绝对路径（JSON 里用正斜杠 `/` 就行，不用双反斜杠转义）：
 
 ```json
 {
   "mcpServers": {
-    "carry-preview": {
+    "mobile-review": {
       "command": "C:/Program Files/nodejs/node.exe",
-      "args": ["F:/projects/carry-preview/bin/carry-preview.js", "mcp"]
+      "args": ["F:/projects/mobile-review/bin/mobile-review.js", "mcp"]
     }
   }
 }
 ```
 
-如果是通过 `.tgz` 本地装的，把上面的脚本路径换成安装目录下的 `node_modules/carry-preview/bin/carry-preview.js`。也可以直接传 `[".../bin/carry-preview-mcp.js"]` 代替 `[".../bin/carry-preview.js", "mcp"]`。
+如果是通过 `.tgz` 本地装的，把上面的脚本路径换成安装目录下的 `node_modules/mobile-review/bin/mobile-review.js`。也可以直接传 `[".../bin/mobile-review-mcp.js"]` 代替 `[".../bin/mobile-review.js", "mcp"]`。
 
 保存重启后，确认工具列表里出现了 `start_preview`、`get_mobile_feedback`、`resolve_feedback` 和 `stop_preview` 四个工具。如果客户端支持 Skill，顺手把 [SKILL.md](SKILL.md) 加载进去，AI 走流程会更稳。
 
@@ -73,11 +73,11 @@ npm exec --offline -- carry-preview --version
 | 遇到的问题 | 排查思路 |
 | --- | --- |
 | 报错找不到 `dist` 里的文件 | 在仓库根目录跑一遍 `npm ci && npm run build`，再核对 MCP 配置里的脚本路径有没有写错。 |
-| 终端直接跑 `carry-preview mcp` 没反应 | 这是正常现象，stdio 模式在等 AI 客户端发消息。请直接去客户端的工具列表里确认，或者在终端跑 `carry-preview --version` 测命令是否可用。 |
+| 终端直接跑 `mobile-review mcp` 没反应 | 这是正常现象，stdio 模式在等 AI 客户端发消息。请直接去客户端的工具列表里确认，或者在终端跑 `mobile-review --version` 测命令是否可用。 |
 | 没生成手机二维码 | 检查电脑有没有正常的 Wi-Fi 或有线局域网 IPv4 地址（如果只剩 `127.0.0.1` 或代理/虚拟机网卡，重新联网后再试）。 |
 | 手机扫码后打不开页面 | 确认手机和电脑在同一网段、路由器没开“AP 隔离 / 访客隔离”，顺便核对终端打印的实际端口有没有被防火墙拦住。 |
 | 页面提示链接已失效 | 预览服务重启过，旧 Token 失效了，扫新的二维码即可。 |
 | 页面报 502 | 电脑上的前端 dev server 可能停了或换端口了，先在电脑浏览器里确认原地址还能打开。 |
 | 打开页面后看不到悬浮球 | 确认访问的是顶层 HTML 页面（不是 iframe）且包含 `<head>`，同时检查页面里的 CSP `<meta>` 标签有没有把同源脚本拦掉。 |
-| AI 读不到刚发的批注 | 确认四个工具传入的 `projectDir` 完全一致。如果还在用旧版单项目环境变量，检查 `CARRY_PREVIEW_DIR` 是否指向 `.carry-preview` 目录。 |
+| AI 读不到刚发的批注 | 确认四个工具传入的 `projectDir` 完全一致。如果还在用旧版单项目环境变量，检查 `MOBILE_REVIEW_DIR` 是否指向 `.mobile-review` 目录。 |
 | 页面能打开但改代码不热更新 | 先确认电脑浏览器直连 dev server 时热更新正不正常，再检查前端配置有没有把 WebSocket 的 host 或 port 写死。 |

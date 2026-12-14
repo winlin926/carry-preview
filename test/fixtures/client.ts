@@ -9,13 +9,13 @@ interface ClientOptions {
 }
 
 export async function connectMcp(cwd: string, options: ClientOptions = {}) {
-  const client = new Client({ name: 'carry-test', version: '1' })
+  const client = new Client({ name: 'mobile-review-test', version: '1' })
   const { stateDir, standalone } = options
-  const bin = process.env.CARRY_TEST_BIN ?? join(process.cwd(), 'bin')
+  const bin = process.env.MOBILE_REVIEW_TEST_BIN ?? join(process.cwd(), 'bin')
   const transport = new StdioClientTransport({
-    cwd, command: process.env.CARRY_TEST_NODE ?? process.execPath,
-    args: standalone ? [join(bin, 'carry-preview-mcp.js')] : [join(bin, 'carry-preview.js'), 'mcp'],
-    env: stateDir ? { CARRY_PREVIEW_DIR: stateDir } : {},
+    cwd, command: process.env.MOBILE_REVIEW_TEST_NODE ?? process.execPath,
+    args: standalone ? [join(bin, 'mobile-review-mcp.js')] : [join(bin, 'mobile-review.js'), 'mcp'],
+    env: stateDir ? { MOBILE_REVIEW_DIR: stateDir } : {},
   })
   await client.connect(transport)
   async function call(name: string, args: Record<string, unknown> = {}) {

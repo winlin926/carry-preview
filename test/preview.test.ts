@@ -10,7 +10,7 @@ afterAll(() => dev.close())
 
 async function options() {
   return {
-    dir: join(tempProject(), '.carry-preview'), upstream: localService('http://127.0.0.1:' + (await dev.ready).port),
+    dir: join(tempProject(), '.mobile-review'), upstream: localService('http://127.0.0.1:' + (await dev.ready).port),
     tunnel: 'off' as const, listenPort: 0, log() {},
   }
 }

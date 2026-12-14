@@ -8,7 +8,7 @@ import { connection, png } from './qr.js'
 import { stateDirectory, Store } from './store.js'
 import { VERSION } from './version.js'
 
-const server = new McpServer({ name: 'carry-preview', version: VERSION })
+const server = new McpServer({ name: 'mobile-review', version: VERSION })
 const previews = new Previews()
 const projectDir = z.string().trim().min(1).optional().describe('项目根目录，建议传绝对路径。省略时使用单项目配置。')
 const log = (message: string) => console.error(message)
@@ -17,7 +17,7 @@ const text = (value: unknown) => ({ type: 'text' as const, text: typeof value ==
 function open(project?: string) {
   const dir = stateDirectory(project)
   if (!existsSync(join(dir, 'state.json'))) {
-    return '请先调用 start_preview 或运行 carry-preview <port>。也可以用 CARRY_PREVIEW_DIR 指定状态目录。'
+    return '请先调用 start_preview 或运行 mobile-review <port>。也可以用 MOBILE_REVIEW_DIR 指定状态目录。'
   }
   const store = new Store(dir)
   const state = store.readState()

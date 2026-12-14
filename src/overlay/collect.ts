@@ -2,7 +2,7 @@ import type { ConsoleEntry, NetworkEntry } from '../types.js'
 
 const LIMIT = 20
 /** Our own endpoints; watching them would report our own upload failures as page errors. */
-const RESERVED_PATH = '/_carry_/'
+const RESERVED_PATH = '/_mobile_review_/'
 
 export interface Collector {
   console: () => ConsoleEntry[]

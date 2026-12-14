@@ -1,10 +1,10 @@
-# carry-preview
+# mobile-review
 
 **English** · [简体中文](README.zh-CN.md)
 
 Open your local dev server on a real phone. When something looks wrong, tap it and write a note. Your coding agent reads the note over MCP, along with the element's selector, its position, the viewport and safe-area insets, and the console errors and failed requests from that moment.
 
-You don't install anything in your app. carry-preview runs a reverse proxy in front of your dev server and adds a small annotation script to the HTML it serves. Hot reload still works, so you see the fix on the phone as soon as the agent saves the file.
+You don't install anything in your app. mobile-review runs a reverse proxy in front of your dev server and adds a small annotation script to the HTML it serves. Hot reload still works, so you see the fix on the phone as soon as the agent saves the file.
 
 > [!NOTE]
 > This is a source preview and isn't on npm yet. Build it from this repository as shown below.
@@ -21,14 +21,14 @@ You don't install anything in your app. carry-preview runs a reverse proxy in fr
 You need Node.js 22.18+ or 24.11+ and npm. Your phone and computer must be on the same network.
 
 ```bash
-git clone https://github.com/winlin926/carry-preview.git
-cd carry-preview
+git clone https://github.com/winlin926/mobile-review.git
+cd mobile-review
 npm ci
 npm run build
 npm run demo
 ```
 
-The demo starts a small Vite page and prints a QR code. Scan it, tap the floating button, tap **提交** (Submit), write a note and send it. The note is saved under `test/fixtures/mobile/.carry-preview/`. Press Ctrl+C to stop.
+The demo starts a small Vite page and prints a QR code. Scan it, tap the floating button, tap **提交** (Submit), write a note and send it. The note is saved under `test/fixtures/mobile/.mobile-review/`. Press Ctrl+C to stop.
 
 ## Use it with your coding agent
 
@@ -36,7 +36,7 @@ Link the command from the repository and check that it runs:
 
 ```bash
 npm link
-carry-preview --version
+mobile-review --version
 ```
 
 Then add a stdio MCP server to your agent. For hosts that use `mcpServers`:
@@ -44,7 +44,7 @@ Then add a stdio MCP server to your agent. For hosts that use `mcpServers`:
 ```json
 {
   "mcpServers": {
-    "carry-preview": { "command": "carry-preview", "args": ["mcp"] }
+    "mobile-review": { "command": "mobile-review", "args": ["mcp"] }
   }
 }
 ```
@@ -70,10 +70,10 @@ Every tool accepts `projectDir`. Pass the absolute path of the app's root folder
 
 ## Run it without an agent
 
-Start your dev server, then run carry-preview from the project folder with the dev server's port:
+Start your dev server, then run mobile-review from the project folder with the dev server's port:
 
 ```bash
-carry-preview 5173 --tunnel off
+mobile-review 5173 --tunnel off
 ```
 
 | Option | Description |
@@ -83,7 +83,7 @@ carry-preview 5173 --tunnel off
 | `--tunnel tailscale`, `--tunnel cloudflare` | Uses only that tunnel. The tool must be installed, and Funnel must be enabled for your tailnet. |
 | `--listen <port>` | Port for the preview. Defaults to 5180, or a free port if 5180 is taken. `0` picks a random port. |
 | `--upstream <host>` | Dev server host. Defaults to `127.0.0.1`. |
-| `--dir <path>` | Folder for notes and run state. Defaults to `.carry-preview/`. |
+| `--dir <path>` | Folder for notes and run state. Defaults to `.mobile-review/`. |
 | `--quiet` | Doesn't print the QR code in the terminal. |
 
 A public tunnel is used only after a health check passes through it. Notes sent while the CLI runs can also be read by the MCP server.
@@ -104,7 +104,7 @@ A public tunnel is used only after a health check passes through it. Notes sent 
 - The local network connection uses plain HTTP. The computer QR page only opens on the same machine.
 - To inject the script, the proxy rewrites `Host` and `Origin` and removes `Content-Security-Policy` headers from HTML responses. Never put it in front of a production server.
 - Page text, URLs and console output can contain sensitive data. Use test accounts and test data.
-- Notes and run state are stored in `.carry-preview/` in your project. That folder ignores itself in Git. Don't share it.
+- Notes and run state are stored in `.mobile-review/` in your project. That folder ignores itself in Git. Don't share it.
 
 ## Requirements
 

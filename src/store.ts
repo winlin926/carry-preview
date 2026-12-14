@@ -3,7 +3,7 @@ import { appendFileSync, existsSync, mkdirSync, realpathSync, statSync, readFile
 import { dirname, join, resolve } from 'node:path'
 import type { AckRecord, EventRecord, FeedbackRecord, SessionRecord, StateFile } from './types.js'
 
-export const STATE_DIR_NAME = '.carry-preview'
+export const STATE_DIR_NAME = '.mobile-review'
 
 /** Append-only event log plus the run state the MCP process reads. */
 export class Store {
@@ -84,9 +84,9 @@ export class Store {
   }
 }
 
-/** Walk up from a start directory looking for a run state; CARRY_PREVIEW_DIR wins when set. */
+/** Walk up from a start directory looking for a run state; MOBILE_REVIEW_DIR wins when set. */
 export function findStateDir(start = process.cwd()): string | undefined {
-  const explicit = process.env.CARRY_PREVIEW_DIR
+  const explicit = process.env.MOBILE_REVIEW_DIR
   if (explicit) return explicit
   let dir = resolve(start)
   for (let depth = 0; depth < 8; depth++) {
