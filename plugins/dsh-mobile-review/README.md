@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-Preview the frontend project you're building in DeepSeek Harness (DSH) on a real phone. When something looks wrong, tap the element and leave a note; the agent reads the context and fixes the code, the phone hot-reloads, and the orange pin turns green with a short summary.
+Preview the Web / H5 frontend project you're building in DeepSeek Harness (DSH) on a real phone. When something looks wrong, tap the element and leave a note; the agent reads the context and fixes the code, the phone hot-reloads, and the orange pin turns green with a short summary.
 
 ## Preview
 
@@ -36,13 +36,15 @@ In DSH, open **Plugins → Plugin Market** and search for `mobile-review` (or `r
 
 ## Usage
 
-In any local frontend project chat in DSH, just say:
+In any local Web / H5 frontend project chat in DSH, just say:
 
 > Preview this project on my phone.
 
 The agent starts or reuses your dev server and sends a QR code or a computer QR-page link. Connect your phone to the same Wi-Fi, scan the code, tap the floating button, then tap the element that looks wrong and send a short note.
 
 Then tell the agent to read the phone feedback, or to watch your notes and fix them one by one. It marks each note resolved as it goes, and the pin on your phone turns green. Say "stop the phone preview" when you're done; your dev server keeps running.
+
+**Scope**: Web / H5 pages served by a local HTTP dev server only. Native iOS/Android apps, React Native or Flutter apps without a web dev server, and mini-programs need their own platform tools for real-device runs. For hybrid apps such as uni-app, Taro, Capacitor or Ionic, only the H5 page is previewed; native-only features still need a device build.
 
 ## What the plugin adds
 

@@ -127,6 +127,7 @@ The built-in tunnels are a temporary fallback and are frozen. For cross-network 
 - Building from source: Node.js `^22.18.0`, `^24.11.0` or `>=26.0.0`, and npm.
 - Running a built package: Node.js 20.18.1 or later.
 - Any dev server that serves HTML over HTTP, such as Vite, Next.js or webpack. WebSocket hot reload is forwarded.
+- **Scope**: Web / H5 pages served by a local HTTP dev server only. Native iOS/Android app binaries (Swift, Kotlin, etc.), React Native or Flutter apps without a web dev server, and mini-programs can't be previewed directly; use their own real-device workflow instead (Xcode/Android Studio, `adb`, Expo, `flutter run`, or the mini-program devtools). For hybrid apps such as uni-app, Taro, Capacitor or Ionic, only the H5 page is previewed; native-only capabilities still need a device build.
 - Optional, for access from other networks: [Tailscale](https://tailscale.com/kb/1223/funnel) or [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/).
 
 For AI tools, [llms.txt](llms.txt) is a compact overview of the MCP tools and note fields.

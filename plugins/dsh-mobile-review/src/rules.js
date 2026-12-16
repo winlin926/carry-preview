@@ -41,7 +41,7 @@ function parseSkill(text) {
     }
     body = text.slice(match[0].length)
   }
-  if (!description) description = "Preview the current frontend project on the user's phone, read element notes, and mark them resolved after fixing."
+  if (!description) description = "Preview a local Web / H5 frontend project on the user's phone, read element notes, and mark them resolved after fixing. Not for native app binaries or mini-programs."
   return { description, body: body.trim() }
 }
 
@@ -76,7 +76,9 @@ export function appendedRules(config) {
 export function promptText(config, projectDirExpression) {
   if (configValue(config, 'mcpMode') === 'paused') return ''
   return '手机预览时，所有 mcp__mobile-review__ 工具调用都带上 projectDir=' + projectDirExpression +
-    '。指定子应用时统一用其绝对路径。先确认开发服务就绪，再展示返回的二维码或电脑扫码页。' + appendedRules(config)
+    '。指定子应用时统一用其绝对路径。先确认开发服务就绪，再展示返回的二维码或电脑扫码页。' +
+    'mobile-review 只预览本地 HTTP 开发服务提供的 Web / H5 页面；如果当前项目是只构建原生 App 的 iOS/Android 工程、没有 Web 开发服务的 React Native / Flutter 应用或小程序，不要调用预览工具或启动无关服务，先说明限制并给出对应平台的真机运行方式。' +
+    appendedRules(config)
 }
 
 export function skillVisible(config) {

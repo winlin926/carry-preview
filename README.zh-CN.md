@@ -126,6 +126,7 @@ npx mobile-review 5173
 - **源码构建**：Node.js `^22.18.0`、`^24.11.0` 或 `>=26.0.0`，搭配 npm。
 - **运行已构建产物**：Node.js `20.18.1` 及以上。
 - **前端框架**：任意输出 HTML 的 HTTP 开发服务（Vite、Next.js、webpack 等都行），WebSocket 热更新会自动转发。
+- **适用范围**：只预览本地 HTTP 开发服务提供的 Web / H5 页面。原生 iOS / Android App（Swift、Kotlin 等）、没有 Web 开发服务的 React Native / Flutter 应用、小程序都不能用本工具直接预览，请走各自平台的真机运行方式（Xcode / Android Studio、`adb`、Expo、`flutter run` 或小程序开发者工具）。uni-app、Taro、Capacitor、Ionic 等混合应用只预览其 H5 页面，原生能力仍需真机安装包验证。
 - **内网穿透（可选）**：需要手机切 4G/5G 流量跨网看时，装好 [Tailscale](https://tailscale.com/kb/1223/funnel) 或 [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) 即可。
 
 给 AI 工具的紧凑说明见 [llms.txt](llms.txt)，包含 MCP 工具、参数与批注字段清单。

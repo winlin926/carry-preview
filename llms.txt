@@ -2,7 +2,9 @@
 
 > Real-device preview and annotation handoff over MCP. Open a local dev server on a phone, tap the element that is wrong, leave a note, and let a coding agent read the element context and mark it resolved.
 
-Use mobile-review when the user asks to preview, test or check a frontend app on a real phone, read phone feedback, or watch and fix notes as they arrive. It runs a reverse proxy in front of the existing dev server and injects a small annotation script into HTML; it does not edit app code, replace the dev server, or automate native apps. Component context requires a dev build.
+Use mobile-review when the user asks to preview, test or check a Web / H5 frontend app on a real phone, read phone feedback, or watch and fix notes as they arrive. It runs a reverse proxy in front of the existing HTTP dev server and injects a small annotation script into HTML; it does not edit app code, replace the dev server, or automate native apps. Component context requires a dev build.
+
+Scope: only pages served over HTTP by a local dev server can be previewed. It is not for native iOS/Android app binaries (Swift, Kotlin, Objective-C), React Native or Flutter apps without a web dev server, or mini-programs. If the project is one of those, do not call the tools: explain that mobile-review previews Web / H5 pages in the phone's browser and suggest the platform's own real-device workflow (Xcode/Android Studio or adb, Expo/`flutter run`, or the mini-program devtools). For a hybrid app (uni-app, Taro, Capacitor, Ionic), only an actual H5 dev-server page can be previewed; native-only features still need a device build.
 
 ## Quick start
 
