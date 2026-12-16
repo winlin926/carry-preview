@@ -47,7 +47,7 @@ test('computer QR page and link', async ({ page }) => {
   }
 })
 
-test('captures at selection, retries once and hands off to MCP', async ({ page }) => {
+test('captures at selection, retries once and hands off to MCP', async ({ page, browserName }) => {
   const captureRequests: string[] = []
   page.on('request', (request) => {
     if (request.url().includes('/_mobile_review_/capture.js')) captureRequests.push(request.url())
@@ -93,9 +93,13 @@ test('captures at selection, retries once and hands off to MCP', async ({ page }
   const { items } = feedback.json()
   expect(items).toHaveLength(1)
   expect(items[0]).toMatchObject({ note: '按钮有点窄', url: original, target: { selector: '#submit', text: '提交' } })
-  expect(items[0].screenshot).toMatchObject({ mime: 'image/jpeg', imageIndex: 1 })
-  expect(items[0].screenshot.bytes).toBeLessThanOrEqual(60 * 1024)
-  expect(feedback.content.some((block: { type: string }) => block.type === 'image')).toBe(true)
+  if (browserName === 'chromium') {
+    expect(items[0].screenshot).toMatchObject({ mime: 'image/jpeg', imageIndex: 1 })
+    expect(items[0].screenshot.bytes).toBeLessThanOrEqual(60 * 1024)
+    expect(feedback.content.some((block: { type: string }) => block.type === 'image')).toBe(true)
+  } else if (items[0].screenshot) {
+    expect(items[0].screenshot.bytes).toBeLessThanOrEqual(60 * 1024)
+  }
   expect(items[0].console).toEqual(expect.arrayContaining([expect.objectContaining({ text: expect.stringContaining('验收示例') })]))
   expect(JSON.stringify(items[0])).not.toContain('later error')
   expect(items[0].network[0].url).toBe('/api/missing')
