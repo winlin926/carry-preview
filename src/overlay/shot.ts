@@ -25,6 +25,11 @@ function load(): Promise<Capture | undefined> {
   })
 }
 
+/** Fetch capture.js while the user writes the note, so send only pays for the capture itself. */
+export function preloadCapture(): void {
+  void load()
+}
+
 /** Lazy, time-boxed screenshot; any failure or slowness degrades to a text-only note. */
 export async function captureShot(element: Element | undefined, fallback: RectInfo): Promise<string | undefined> {
   try {

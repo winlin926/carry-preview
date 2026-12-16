@@ -17,7 +17,7 @@ const EVENTS = '/_mobile_review_/events'
 /** Numbered pins for feedback on this pathname; updates arrive over SSE and survive reloads. */
 export function installPins(root: ShadowRoot, notify: (text: string) => void): void {
   const layer = root.querySelector<HTMLElement>('.pins')!
-  const page = location.pathname
+  let page = location.pathname
   let items: PinItem[] = []
   let ready = false
   const known = new Map<string, boolean>()
@@ -45,6 +45,7 @@ export function installPins(root: ShadowRoot, notify: (text: string) => void): v
 
   let scheduled = false
   const schedule = () => {
+    if (location.pathname !== page) syncPage()
     if (scheduled) return
     scheduled = true
     requestAnimationFrame(() => {
@@ -76,6 +77,7 @@ export function installPins(root: ShadowRoot, notify: (text: string) => void): v
   }
 
   function apply(next: PinItem[]): void {
+    page = location.pathname
     if (ready) {
       const list = visible(next)
       for (const [index, item] of list.entries()) {
@@ -89,14 +91,31 @@ export function installPins(root: ShadowRoot, notify: (text: string) => void): v
   }
 
   async function refresh(): Promise<void> {
+    const requested = page
     try {
-      const response = await fetch(PATH + '?path=' + encodeURIComponent(page), { headers: { accept: 'application/json' } })
-      if (response.ok) apply(((await response.json()) as { items?: PinItem[] }).items ?? [])
+      const response = await fetch(PATH + '?path=' + encodeURIComponent(requested), { headers: { accept: 'application/json' } })
+      if (response.ok && requested === page) apply(((await response.json()) as { items?: PinItem[] }).items ?? [])
     } catch {}
+  }
+
+  function syncPage(): void {
+    if (location.pathname === page) return
+    page = location.pathname
+    render()
+    void refresh()
   }
 
   window.addEventListener('scroll', schedule, true)
   window.addEventListener('resize', schedule)
+  window.addEventListener('popstate', syncPage)
+  for (const method of ['pushState', 'replaceState'] as const) {
+    const original = history[method] as (...args: unknown[]) => unknown
+    ;(history as unknown as Record<string, (...args: unknown[]) => unknown>)[method] = function (this: History, ...args: unknown[]) {
+      const result = original.apply(this, args)
+      syncPage()
+      return result
+    }
+  }
   void refresh()
   if (typeof EventSource !== 'undefined') {
     const source = new EventSource(EVENTS)

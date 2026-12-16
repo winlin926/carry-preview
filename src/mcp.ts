@@ -16,9 +16,18 @@ const projectDir = z.string().trim().min(1).optional().describe('项目根目录
 const log = (message: string) => console.error(message)
 const text = (value: unknown) => ({ type: 'text' as const, text: typeof value === 'string' ? value : JSON.stringify(value) })
 
-function publicItem(item: FeedbackRecord) {
-  const { screenshot, ...rest } = item
-  return screenshot ? { ...rest, screenshot: { mime: screenshot.mime, bytes: Buffer.byteLength(screenshot.data, 'base64') } } : rest
+/** Text-safe view; imageIndex is the index of the screenshot in the returned content array. */
+function present(items: FeedbackRecord[]) {
+  let imageIndex = 0
+  return items.map((item) => {
+    const { screenshot, ...rest } = item
+    if (!screenshot) return rest
+    imageIndex += 1
+    return {
+      ...rest,
+      screenshot: { mime: screenshot.mime, bytes: Buffer.byteLength(screenshot.data, 'base64'), imageIndex },
+    }
+  })
 }
 
 function payload(value: unknown, items: FeedbackRecord[] = []) {
@@ -134,7 +143,7 @@ server.registerTool('stop_preview', {
 
 server.registerTool('get_mobile_feedback', {
   title: '读取手机批注',
-  description: '读取手机点选时的元素、组件链、位置、视口、安全区、诊断信号、控制台、失败请求和可选的标注截图（以图片返回）。默认返回最新未处理批注。',
+  description: '读取手机点选时的元素、组件链、位置、视口、安全区、诊断信号、控制台、失败请求和可选的标注截图（以图片返回，imageIndex 对应 content 下标）。默认返回最新未处理批注。',
   inputSchema: { projectDir, limit: z.number().int().min(1).max(50).optional(), includeResolved: z.boolean().optional() },
 }, async ({ projectDir, limit, includeResolved }) => {
   const session = open(projectDir)
@@ -145,13 +154,13 @@ server.registerTool('get_mobile_feedback', {
   const picked = (includeResolved ? items : pending).slice(-(limit ?? 10)).reverse()
   return payload({
     port: state.port, upstream: state.upstream, unresolved: pending.length, total: items.length,
-    items: picked.map(publicItem),
+    items: present(picked),
   }, picked)
 })
 
 server.registerTool('wait_for_feedback', {
   title: '等待新的手机批注',
-  description: '阻塞等待新批注，适合“来一条改一条”的盯屏模式，可循环调用。首次调用会先返回已有未处理批注；之后只返回尚未交给本进程的新批注。收到首条后等待 batchWindowSeconds 合并连续点选，超时返回 timedOut: true。',
+  description: '阻塞等待新批注，适合“来一条改一条”的盯屏模式，可循环调用。首次调用会先返回已有未处理批注；之后只返回尚未交给本进程的新批注。收到首条后等待 batchWindowSeconds 合并连续点选，超时返回 timedOut: true。截图以图片返回，imageIndex 对应 content 下标。',
   inputSchema: {
     projectDir,
     timeoutSeconds: z.number().min(1).max(90).default(30).describe('最长等待秒数，默认 30，最大 90。'),
@@ -173,7 +182,7 @@ server.registerTool('wait_for_feedback', {
   const ordered = [...result.items].reverse()
   return payload({
     port: state.port, upstream: state.upstream, unresolved, total: items.length,
-    timedOut: result.timedOut, items: ordered.map(publicItem),
+    timedOut: result.timedOut, items: present(ordered),
   }, ordered)
 })
 

@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-![Annotation loop demo (recorded in a mobile viewport): tap an element, send a note, and watch the pin turn green with the fix summary](https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/demo.gif)
+![Annotation loop demo on a React 19 sample app (recorded in a mobile viewport): tap an element, send a note, and watch the pin turn green with the fix summary](https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/demo.gif)
 
 Open your local dev server on a real phone. When something looks wrong, tap it and write a note. Your coding agent reads the note over MCP together with the component chain, source location, annotated screenshot, mobile viewport/safe-area diagnostics, and the console errors and failed requests from that moment. After the fix is saved, the phone hot-reloads, the note's pin turns from orange to green, and a short fix summary appears.
 
@@ -40,7 +40,7 @@ The first `npx` call downloads the package. For Windows hosts that can't find th
 ## The real-device loop
 
 1. The agent starts or reuses your dev server, calls `start_preview`, and shows you the QR code.
-2. Scan it, tap the floating button, tap the element that's off, write a note and send it. On send, a capture script loads lazily and attaches a cropped screenshot with a red box around the target (JPEG ≤ 60KB). If capture fails or takes longer than 800ms, the note is sent as text only.
+2. Scan it, tap the floating button, tap the element that's off, write a note and send it. Opening the note sheet preloads the capture script in the background; on send, the note carries a cropped screenshot with a red box around the target (JPEG ≤ 60KB). If capture fails or takes longer than 800ms, the note is sent as text only.
 3. The agent reads notes with `get_mobile_feedback`, or loops `wait_for_feedback` in watch mode. Consecutive taps within a few seconds are batched together.
 4. After fixing the code, the agent calls `resolve_feedback` with a short `summary`. The phone receives the status over SSE: the orange pin turns green and shows the summary. Pins and status survive a full page reload.
 
@@ -54,14 +54,14 @@ The first `npx` call downloads the package. For Windows hosts that can't find th
 | `resolve_feedback` | Marks the given `ids` as resolved and returns how many were newly resolved. Accepts an optional `summary` (≤ 500 chars) shown on the phone's pin. |
 | `stop_preview` | Stops the preview this MCP server started. Your dev server keeps running. |
 
-Every tool accepts `projectDir`. Pass the absolute path of the app's root folder so the agent always reads the right project. Two projects can be previewed at once, each with its own port and notes.
+Every tool accepts `projectDir`. Pass the absolute path of the app's root folder so the agent always reads the right project. Two projects can be previewed at once, each with its own port and notes. Screenshots come back as MCP image blocks; `items[].screenshot.imageIndex` is the index of that image in the `content` array.
 
 ## What a note contains
 
 | Field | Details |
 | --- | --- |
 | Element | CSS selector, tag, id, up to 24 classes, text and up to 400 characters of markup with form `value` attributes removed. In dev builds it also extracts the component chain and source location: React 18 (`_debugSource`), React 19 (`_debugOwner` + first `_debugStack` frame), Vue 3 (`__vueParentComponent` chain + `__file`), Svelte (`__svelte_meta.loc`) and Astro (`data-astro-source-file` / `data-astro-source-loc`) |
-| Visual | Cropped viewport screenshot with a red highlight box, JPEG ≤ 60KB, loaded lazily on send and skipped on failure or timeout |
+| Visual | Cropped viewport screenshot with a red highlight box, JPEG ≤ 60KB. The capture script preloads in the background when the note sheet opens; capture happens on send and is skipped on failure or timeout |
 | Computed styles | `display`, `position`, `fontSize`, `lineHeight`, `color`, `backgroundColor`, `padding`, `margin`, `overflow`, `zIndex` |
 | Mobile diagnostics | Horizontal page overflow, element past the right viewport edge, interactive element, touch target smaller than 44 × 44px |
 | Viewport | Size, device pixel ratio, safe-area insets, `viewport-fit=cover`, and the visual viewport when the keyboard is open |

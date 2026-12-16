@@ -1,5 +1,5 @@
 import type { FeedbackRecord } from '../types.js'
-import { captureShot } from './shot.js'
+import { captureShot, preloadCapture } from './shot.js'
 import { fitSheet, highlightTarget } from './viewport.js'
 
 type Snapshot = Omit<FeedbackRecord, 'note' | 'id' | 'type' | 'at'>
@@ -55,6 +55,7 @@ export function createSheet(root: ShadowRoot, onClose: () => void) {
   function show(snapshot: Snapshot, element: Element) {
     picked = snapshot
     pickedElement = element
+    preloadCapture()
     clearTimeout(timer)
     const { target, rect: box, viewport, console: logs, network } = picked
     requestId = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')

@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-![批注闭环演示（手机视口录制）：点选元素写批注，AI 修复后图钉变绿并显示摘要](https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/demo.gif)
+![在 React 19 示例上的批注闭环演示（手机视口录制）：点选元素写批注，AI 修复后图钉变绿并显示摘要](https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/demo.gif)
 
 把电脑上的 `localhost` 页面直接扫到手机上看。哪里样式不对、交互有问题，直接在手机上点那个元素写一句批注——Claude Code、Cursor、Codex、DeepSeek Harness（DSH）等 AI 编程工具通过 MCP 读取后，连同组件链、源码位置、标注截图、移动端视口/安全区诊断、控制台报错和失败请求一起拿到，直接定位代码修改。改完保存，手机页面热更新，对应的批注图钉从橙色变成绿色并显示一句修复说明。
 
@@ -40,7 +40,7 @@ npx mobile-review 5173
 ## 真机改 UI 的完整闭环
 
 1. AI 启动或复用本地 dev server，调用 `start_preview`，把二维码发给你。
-2. 手机扫码打开页面，点悬浮球选中元素，写下批注发送。发送时按需加载截屏脚本，附带一张带红框的局部截图（JPEG ≤ 60KB；失败或超过 800ms 自动降级为纯文本，不阻塞发送）。
+2. 手机扫码打开页面，点悬浮球选中元素，写下批注发送。选中元素弹出批注框时就在后台预加载截屏脚本，发送时附带一张带红框的局部截图（JPEG ≤ 60KB；失败或超过 800ms 自动降级为纯文本，不阻塞发送）。
 3. AI 用 `get_mobile_feedback` 读批注；盯屏模式下循环调用 `wait_for_feedback` 阻塞等待新批注，连续点选会在几秒窗口内合并成一批。
 4. AI 改完代码后调用 `resolve_feedback` 并附带简短 `summary`；手机页面通过 SSE 实时收到状态，橙色图钉变绿并弹出修复说明。整页刷新后，图钉和修复状态仍然保留。
 
@@ -54,14 +54,14 @@ npx mobile-review 5173
 | `resolve_feedback` | 把指定的批注 `ids` 标成已处理，可附带 `summary`（≤500 字）推回手机图钉，返回本次新处理的数量。 |
 | `stop_preview` | 关闭当前 MCP 启动的预览代理和内网穿透，不会停掉你原本的 dev server。 |
 
-五个工具都支持传入 `projectDir`（项目根目录的绝对路径）用来防串项目。你可以同时预览多个项目，各自的端口和批注队列完全隔离。
+五个工具都支持传入 `projectDir`（项目根目录的绝对路径）用来防串项目。你可以同时预览多个项目，各自的端口和批注队列完全隔离。带截图的批注会以 MCP 图片块附在返回结果里，`items[].screenshot.imageIndex` 对应 `content` 数组下标。
 
 ## 每次批注会附带哪些信息
 
 | 维度 | 具体抓什么 |
 | --- | --- |
 | 精准定位 | CSS 选择器、标签名、id、最多 24 个 class、文案，以及最多 400 字符的 HTML 片段（表单的 `value` 会自动清空）。开发态下额外提取组件链与源码位置：React 18（`_debugSource`）、React 19（`_debugOwner` + `_debugStack` 首帧）、Vue 3（`__vueParentComponent` 链 + `__file`）、Svelte（`__svelte_meta.loc`）、Astro（`data-astro-source-file` / `data-astro-source-loc`） |
-| 视觉图 | 带红框高亮的局部视口截图，JPEG ≤ 60KB，发送时懒加载；失败或超时自动降级，不影响批注发送 |
+| 视觉图 | 带红框高亮的局部视口截图，JPEG ≤ 60KB，打开批注框时后台预加载、发送时截取；失败或超时自动降级，不影响批注发送 |
 | 计算样式 | `display`、`position`、`fontSize`、`lineHeight`、`color`、`backgroundColor`、`padding`、`margin`、`overflow`、`zIndex` |
 | 移动端诊断 | 页面是否横向溢出、元素是否超出视口右边缘、是否可交互元素、触控热区是否小于 44×44px |
 | 视口与适配 | 屏幕尺寸、DPR、安全区（Safe Area）、是否声明 `viewport-fit=cover`，以及软键盘弹出时的可见区域 |
