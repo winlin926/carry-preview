@@ -14,6 +14,7 @@ import {
   relativeTime,
   writeClipboard,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { guidePrompt, notesView, statusLabel, statusOf } from './panel-model.js'
 
 const DEFAULTS = { defaultTunnel: 'off', skillMode: 'all', customInstructions: '', mcpMode: 'connector' }
 const TUNNELS = ['off', 'auto', 'tailscale', 'cloudflare']
@@ -40,16 +41,6 @@ function aiPrompt(t, item) {
   }
   if (!item.note) return t('copyPromptNoNote', params)
   return t('copyPrompt', { ...params, note: JSON.stringify(item.note) })
-}
-
-function statusOf(config, dashboard, loadError) {
-  if (config.mcpMode === 'paused') return { dot: 'warning', key: 'status.paused', reconnect: false }
-  if (!dashboard) return { dot: loadError ? 'error' : 'ongoing', key: loadError ? 'status.error' : 'status.loading', reconnect: false }
-  const state = dashboard.mcp && dashboard.mcp.state
-  if (state === 'connected') return { dot: 'done', key: 'status.ready', reconnect: false }
-  if (state === 'connecting' || state === 'reconnecting') return { dot: 'ongoing', key: 'status.loading', reconnect: false }
-  if (state === 'disabled') return { dot: 'warning', key: 'status.paused', reconnect: false }
-  return { dot: 'error', key: 'status.error', reconnect: true }
 }
 
 function PreviewRow({ preview, t, busyKey, copiedKey, onOpen, onCopy, onStop }) {
@@ -214,6 +205,47 @@ function NoteRow({ item, t, now, open, copied, busy, onToggle, onCopy, onResolve
   )
 }
 
+function Guide({ t, prompt, manual, copied, onCopy }) {
+  return (
+    <section className="mr-guide" data-mobile-review-guide aria-label={t('guide.title')}>
+      <div className="mr-guideTitle">{t('guide.title')}</div>
+      <ol className="mr-guideSteps">
+        <li className="mr-guideStep">
+          <span className="mr-stepNo" aria-hidden="true">1</span>
+          <div className="mr-stepBody">
+            <span className="mr-stepTitle">{t('guide.step1')}</span>
+            <div className="mr-promptRow">
+              <code className="mr-prompt">{prompt}</code>
+              <Button
+                size="sm"
+                variant="primary"
+                icon={<IconCopyOutlineRegular size={13} />}
+                onClick={() => onCopy()}
+              >
+                {copied ? t('preview.copied') : t('guide.copy')}
+              </Button>
+            </div>
+            {manual ? <span className="mr-guideHint">{t('guide.manualHint')}</span> : null}
+            {copied ? <span className="mr-guideHint" role="status">{t('guide.copiedHint')}</span> : null}
+          </div>
+        </li>
+        <li className="mr-guideStep">
+          <span className="mr-stepNo" aria-hidden="true">2</span>
+          <div className="mr-stepBody">
+            <span className="mr-stepTitle">{t('guide.step2')}</span>
+          </div>
+        </li>
+        <li className="mr-guideStep">
+          <span className="mr-stepNo" aria-hidden="true">3</span>
+          <div className="mr-stepBody">
+            <span className="mr-stepTitle">{t('guide.step3')}</span>
+          </div>
+        </li>
+      </ol>
+    </section>
+  )
+}
+
 export function MobileReviewPanel(props) {
   const { t, useConfigForm } = props
   const configSnapshot = useConfigForm(snapshot => snapshot)
@@ -221,7 +253,7 @@ export function MobileReviewPanel(props) {
   const [dashboard, setDashboard] = useState(undefined)
   const [loadError, setLoadError] = useState('')
   const [openPreviews, setOpenPreviews] = useState(true)
-  const [openPrefs, setOpenPrefs] = useState(true)
+  const [openPrefs, setOpenPrefs] = useState(false)
   const [openAdvanced, setOpenAdvanced] = useState(false)
   const [openRules, setOpenRules] = useState(false)
   const [filterProject, setFilterProject] = useState('all')
@@ -282,7 +314,7 @@ export function MobileReviewPanel(props) {
     setCopiedKey(key)
     window.setTimeout(() => {
       setCopiedKey(current => current === key ? null : current)
-    }, 1000)
+    }, 2000)
   }, [])
 
   const copy = useCallback(async (key, text) => {
@@ -377,6 +409,8 @@ export function MobileReviewPanel(props) {
   const feedback = (dashboard && dashboard.feedback) || []
   const pendingAll = feedback.filter(item => !item.resolved)
   const status = statusOf(config, dashboard, loadError)
+  const aiOff = config.skillMode === 'off'
+  const prompt = guidePrompt(t, config.skillMode)
 
   const projectOptions = useMemo(() => {
     const seen = new Map()
@@ -390,9 +424,8 @@ export function MobileReviewPanel(props) {
     }
   }, [filterProject, projectOptions])
 
-  const scoped = filterProject === 'all' ? feedback : feedback.filter(item => item.projectDir === filterProject)
-  const pendingScoped = scoped.filter(item => !item.resolved)
-  const visibleFeedback = tab === 'pending' ? pendingScoped : scoped
+  const view = notesView(feedback, filterProject, tab)
+  const { scoped, pending: pendingScoped, visible: visibleFeedback } = view
 
   const applyCustom = useCallback(async () => {
     if (!customDirty || formDisabled) return
@@ -440,6 +473,23 @@ export function MobileReviewPanel(props) {
 
   return (
     <div className="mr-root" data-mobile-review-panel>
+      {aiOff ? (
+        <div className="mr-alert" role="alert" data-mobile-review-ai-off>
+          <div className="mr-alertMain">
+            <span className="mr-alertTitle">{t('aiOff.title')}</span>
+            <span className="mr-desc">{t('aiOff.desc')}</span>
+          </div>
+          <Button
+            className="mr-alertAction"
+            size="sm"
+            variant="primary"
+            disabled={formDisabled || busyKey === 'config:skillMode'}
+            onClick={() => void saveField('skillMode', 'all')}
+          >
+            {busyKey === 'config:skillMode' ? t('aiOff.enabling') : t('aiOff.enable')}
+          </Button>
+        </div>
+      ) : null}
       <section className="mr-card">
         <div className={openPreviews ? 'mr-cardHead' : 'mr-cardHead mr-collapsed'}>
           <Button
@@ -483,7 +533,7 @@ export function MobileReviewPanel(props) {
             ) : null}
             <div className="mr-statusRow">
               <StateDot state={status.dot} />
-              <span className="mr-desc">{t(status.key)}</span>
+              <span className="mr-desc">{statusLabel(t, status)}</span>
               <span className="mr-grow" />
               {status.reconnect ? (
                 <Button
@@ -496,6 +546,15 @@ export function MobileReviewPanel(props) {
                 </Button>
               ) : null}
             </div>
+            {previews.length === 0 && config.mcpMode !== 'paused' ? (
+              <Guide
+                t={t}
+                prompt={prompt}
+                manual={config.skillMode === 'manual'}
+                copied={copiedKey === 'guide:prompt'}
+                onCopy={() => void copy('guide:prompt', prompt)}
+              />
+            ) : null}
             {previews.map(preview => (
               <PreviewRow
                 key={preview.projectDir}
@@ -508,49 +567,55 @@ export function MobileReviewPanel(props) {
                 onStop={item => void stopPreview(item.projectDir)}
               />
             ))}
-            {previews.length === 0 && feedback.length === 0 ? (
-              <div className="mr-empty">{t('empty.guide')}</div>
-            ) : null}
             {feedback.length > 0 ? (
               <div className="mr-notes">
-                <div className="mr-filterBar">
-                  {projectOptions.length > 1 ? (
-                    <select
-                      className="mr-select"
-                      aria-label={t('notes.project')}
-                      value={filterProject}
-                      onChange={event => setFilterProject(event.target.value)}
-                    >
-                      <option value="all">{t('notes.allProjects')}</option>
-                      {projectOptions.map(option => (
-                        <option key={option.projectDir} value={option.projectDir}>{option.name}</option>
-                      ))}
-                    </select>
-                  ) : null}
-                  <SegmentedControl
-                    id="mobile-review-notes-tab"
-                    label={t('notes.title')}
-                    value={tab}
-                    options={[
-                      { value: 'pending', label: t('notes.tab.pending', { n: pendingScoped.length }) },
-                      { value: 'all', label: t('notes.tab.all', { n: scoped.length }) },
-                    ]}
-                    onChange={setTab}
-                  />
-                  <span className="mr-grow" />
-                  {pendingScoped.length >= 2 ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      icon={<IconCheckOutlineRegular size={13} />}
-                      disabled={busyKey === 'resolve-all'}
-                      onClick={() => void resolveAll()}
-                    >
-                      {t('notes.resolveAll', { n: pendingScoped.length })}
+                {view.showFilters ? (
+                  <div className="mr-filterBar">
+                    {view.showProjectFilter ? (
+                      <select
+                        className="mr-select"
+                        aria-label={t('notes.project')}
+                        value={filterProject}
+                        onChange={event => setFilterProject(event.target.value)}
+                      >
+                        <option value="all">{t('notes.allProjects')}</option>
+                        {projectOptions.map(option => (
+                          <option key={option.projectDir} value={option.projectDir}>{option.name}</option>
+                        ))}
+                      </select>
+                    ) : null}
+                    <SegmentedControl
+                      id="mobile-review-notes-tab"
+                      label={t('notes.title')}
+                      value={tab}
+                      options={[
+                        { value: 'pending', label: t('notes.tab.pending', { n: pendingScoped.length }) },
+                        { value: 'all', label: t('notes.tab.all', { n: scoped.length }) },
+                      ]}
+                      onChange={setTab}
+                    />
+                    <span className="mr-grow" />
+                    {pendingScoped.length >= 2 ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        icon={<IconCheckOutlineRegular size={13} />}
+                        disabled={busyKey === 'resolve-all'}
+                        onClick={() => void resolveAll()}
+                      >
+                        {t('notes.resolveAll', { n: pendingScoped.length })}
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
+                {view.showEmptyPending ? (
+                  <div className="mr-empty mr-emptyAction">
+                    <span>{t('notes.noPending', { n: scoped.length })}</span>
+                    <Button size="sm" variant="outline" onClick={() => setTab('all')}>
+                      {t('notes.viewResolved')}
                     </Button>
-                  ) : null}
-                </div>
-                {visibleFeedback.length === 0 ? (
+                  </div>
+                ) : view.showEmpty ? (
                   <div className="mr-empty">{t('notes.empty')}</div>
                 ) : visibleFeedback.map(item => (
                   <NoteRow

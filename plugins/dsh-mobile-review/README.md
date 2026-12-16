@@ -4,6 +4,32 @@
 
 Preview the frontend project you're building in DeepSeek Harness (DSH) on a real phone. When something looks wrong, tap the element and leave a note; the agent reads the context and fixes the code, the phone hot-reloads, and the orange pin turns green with a short summary.
 
+## Preview
+
+On first open: a three-step guide with a copyable chat prompt, while advanced settings stay out of the way.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/onboarding-dark.png">
+  <img src="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/onboarding-light.png" alt="The plugin page on first open: a three-step preview guide with a copyable chat prompt, and collapsed advanced settings" width="860">
+</picture>
+
+While a preview is running: status, phone entry points and pending notes at a glance.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/active-dark.png">
+  <img src="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/active-light.png" alt="The plugin page with a running preview: one phone preview running, QR page and link actions, and two pending notes" width="860">
+</picture>
+
+<details>
+<summary>More states: the reminder when AI handling is off</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/ai-off-dark.png">
+  <img src="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/ai-off-light.png" alt="A reminder at the top of the panel when AI handling is off, with a one-click button to turn it back on" width="860">
+</picture>
+
+</details>
+
 ## Install
 
 In DSH, open **Plugins → Plugin Market** and search for `mobile-review` (or `real-device preview`), then install and enable it. You can also add `dsh-mobile-review` from **Plugins → Add plugin**. The plugin registers the MCP server for you and installs the standalone `mobile-review` kernel; no manual MCP setup is needed.

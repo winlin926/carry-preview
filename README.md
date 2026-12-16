@@ -45,6 +45,20 @@ Then ask:
 
 The first `npx` call downloads the package. For Windows hosts that can't find the command, pinned versions or offline use, see [INSTALL.md](INSTALL.md).
 
+## DeepSeek Harness plugin
+
+In the DeepSeek Harness plugin market, search for `mobile-review` to install `dsh-mobile-review`. The plugin page needs no setup study: before a preview starts, it shows a three-step guide with a copyable chat prompt; while one is running, it puts the phone entry points and pending notes front and center.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/onboarding-dark.png">
+  <img src="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/onboarding-light.png" alt="The plugin page on first open: a three-step preview guide with a copyable chat prompt, and collapsed advanced settings" width="860">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/active-dark.png">
+  <img src="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/active-light.png" alt="The plugin page with a running preview: preview status, phone entry points and pending notes at a glance" width="860">
+</picture>
+
 ## The real-device loop
 
 1. The agent starts or reuses your dev server, calls `start_preview`, and shows you the QR code.

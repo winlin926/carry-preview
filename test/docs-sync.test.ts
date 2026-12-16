@@ -213,3 +213,18 @@ it('references existing workflow diagrams and a reduced-motion poster from both 
   }
   expect(statSync(join(root, 'docs', 'demo-poster.webp')).size).toBeGreaterThan(500)
 })
+
+it('keeps panel preview screenshots in sync with root and plugin READMEs', () => {
+  const shared = ['onboarding-light.png', 'onboarding-dark.png', 'active-light.png', 'active-dark.png']
+  for (const file of ['README.md', 'README.zh-CN.md', 'plugins/dsh-mobile-review/README.md', 'plugins/dsh-mobile-review/README.zh-CN.md']) {
+    const text = read(file)
+    for (const name of shared) expect(text, `${file} should reference ${name}`).toContain(`docs/panel-preview/${name}`)
+  }
+  for (const file of ['plugins/dsh-mobile-review/README.md', 'plugins/dsh-mobile-review/README.zh-CN.md']) {
+    const text = read(file)
+    for (const name of ['ai-off-light.png', 'ai-off-dark.png']) expect(text, `${file} should reference ${name}`).toContain(`docs/panel-preview/${name}`)
+  }
+  for (const name of [...shared, 'ai-off-light.png', 'ai-off-dark.png']) {
+    expect(statSync(join(root, 'docs', 'panel-preview', name)).size, name).toBeGreaterThan(50_000)
+  }
+})

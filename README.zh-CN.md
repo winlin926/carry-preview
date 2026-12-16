@@ -45,6 +45,20 @@ npx mobile-review 5173
 
 首次调用 `npx` 会临时下载包；Windows 桌面端找不到命令、想固定版本或离线使用，见 [安装与真机验收指南](INSTALL.zh-CN.md)。
 
+## DeepSeek Harness 插件
+
+在 DeepSeek Harness 的插件市场搜索 `mobile-review` 或「真机预览」安装 `dsh-mobile-review`。插件详情页不用先研究配置：还没开启预览时，首屏给出三步引导和可复制的聊天指令；预览运行时，直接显示手机入口与待处理批注。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/onboarding-dark.png">
+  <img src="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/onboarding-light.png" alt="插件详情页首次打开：三步预览引导与可复制的聊天指令，高级设置默认收起" width="860">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/active-dark.png">
+  <img src="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/active-light.png" alt="插件详情页预览运行中：显示预览状态、手机入口和待处理批注" width="860">
+</picture>
+
 ## 真机改 UI 的完整闭环
 
 1. AI 启动或复用本地 dev server，调用 `start_preview`，把二维码发给你。

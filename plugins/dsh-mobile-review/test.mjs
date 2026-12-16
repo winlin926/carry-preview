@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import vm from 'node:vm'
 import { startDevServer } from '../../test/fixtures/dev-server.mjs'
 import * as plugin from './dist/index.js'
+import { guidePrompt, notesView, statusLabel, statusOf } from './src/client/panel-model.js'
 
 // Resolve every service from the same installed DSH so Cordis sees one runtime.
 const prefix = process.env.npm_config_global_prefix
@@ -665,6 +666,50 @@ test('host service dashboard, resolveFeedback and stopPreview work end to end', 
   await owner.dispose()
 })
 
+test('panel view model uses user-facing status, single-record list, empty states and guide prompt', () => {
+  const t = (key, params = {}) => key + (params.n === undefined ? '' : ':' + params.n)
+  const connected = previews => ({ mcp: { state: 'connected' }, previews })
+  assert.deepEqual(statusOf({ mcpMode: 'connector' }, connected([]), ''), { dot: 'idle', key: 'status.notStarted', reconnect: false })
+  assert.deepEqual(statusOf({ mcpMode: 'connector' }, connected([{}]), ''), {
+    dot: 'done', key: 'status.runningOne', params: { n: 1 }, reconnect: false,
+  })
+  const many = statusOf({ mcpMode: 'connector' }, connected([{}, {}]), '')
+  assert.deepEqual(many, { dot: 'done', key: 'status.runningMany', params: { n: 2 }, reconnect: false })
+  assert.equal(statusLabel(t, many), 'status.runningMany:2')
+  assert.equal(statusLabel(t, statusOf({ mcpMode: 'connector' }, connected([]), '')), 'status.notStarted')
+  assert.equal(statusOf({ mcpMode: 'paused' }, connected([{}]), '').key, 'status.paused')
+  assert.equal(statusOf({ mcpMode: 'connector' }, { mcp: { state: 'error' }, previews: [] }, '').reconnect, true)
+
+  const note = (id, resolved, projectDir = 'p1') => ({ id, resolved, projectDir })
+  const singlePending = notesView([note('a', false)], 'all', 'pending')
+  assert.deepEqual(singlePending.visible.map(item => item.id), ['a'])
+  assert.equal(singlePending.showFilters, false)
+  const singleResolved = notesView([note('a', true)], 'all', 'pending')
+  assert.deepEqual(singleResolved.visible.map(item => item.id), ['a'])
+  assert.equal(singleResolved.showEmpty, false)
+
+  const allResolved = notesView([1, 2, 3, 4, 5].map(index => note(String(index), true)), 'all', 'pending')
+  assert.equal(allResolved.pending.length, 0)
+  assert.equal(allResolved.visible.length, 0)
+  assert.equal(allResolved.showFilters, true)
+  assert.equal(allResolved.showProjectFilter, false)
+  assert.equal(allResolved.showEmptyPending, true)
+  assert.equal(allResolved.showEmpty, false)
+  const allTab = notesView([1, 2, 3, 4, 5].map(index => note(String(index), true)), 'all', 'all')
+  assert.equal(allTab.visible.length, 5)
+  assert.equal(allTab.showEmptyPending, false)
+
+  const twoProjects = notesView([note('a', false, 'p1'), note('b', false, 'p2')], 'all', 'pending')
+  assert.equal(twoProjects.showProjectFilter, true)
+  assert.equal(twoProjects.visible.length, 2)
+  assert.deepEqual(notesView([note('a', false, 'p1'), note('b', true, 'p2')], 'p2', 'pending').visible, [])
+  assert.equal(notesView([note('a', false, 'p1'), note('b', true, 'p2')], 'p2', 'pending').showEmptyPending, true)
+
+  assert.equal(guidePrompt(t, 'all'), 'guide.prompt')
+  assert.equal(guidePrompt(t, 'manual'), 'guide.promptManual')
+  assert.equal(guidePrompt(t, 'off'), 'guide.prompt')
+})
+
 test('build artifacts carry the ModuleLoader client bundle and a valid typert manifest', async () => {
   const distUrl = new URL('./dist/', import.meta.url)
   for (const file of ['index.js', 'typert.js', 'client.js', 'SKILL.md']) {
@@ -672,6 +717,8 @@ test('build artifacts carry the ModuleLoader client bundle and a valid typert ma
   }
   const source = readFileSync(new URL('client.js', distUrl), 'utf8')
   assert.ok(source.includes('window.__ModuleLoader__.load({id:"dsh-mobile-review"'))
+  assert.ok(source.includes('data-mobile-review-guide'))
+  assert.ok(source.includes('data-mobile-review-ai-off'))
   assert.doesNotThrow(() => new vm.Script(source, { filename: 'client.js' }))
   let registered
   vm.runInNewContext(source, { window: { __ModuleLoader__: { load: value => { registered = value } } } })
@@ -686,6 +733,8 @@ test('build artifacts carry the ModuleLoader client bundle and a valid typert ma
   const stylesheets = registered.meta().stylesheets
   const css = Object.values(stylesheets)[0].text(() => '')
   assert.ok(css.includes('--dsw-'))
+  assert.ok(css.includes('.mr-guide'))
+  assert.ok(css.includes('.mr-alert'))
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/)
 
   const { TYPERT } = await import('./dist/typert.js')

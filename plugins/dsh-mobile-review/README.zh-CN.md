@@ -4,6 +4,32 @@
 
 把在 DeepSeek Harness（DSH）里开发的前端项目直接扫到实体手机上预览。哪里不对，在手机上点选元素写句批注，Agent 就会读到上下文并改代码；手机热更新后，橙色图钉实时变绿并显示修复说明。
 
+## 界面预览
+
+首次打开：三步引导和可复制的聊天指令，高级设置默认收起。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/onboarding-dark.png">
+  <img src="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/onboarding-light.png" alt="首次打开插件详情页：三步预览引导与可复制的聊天指令，高级设置默认收起" width="860">
+</picture>
+
+预览运行中：状态、手机入口和待处理批注一目了然。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/active-dark.png">
+  <img src="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/active-light.png" alt="预览运行中的插件详情页：显示 1 个预览运行中，并提供扫码页、手机链接和待处理批注" width="860">
+</picture>
+
+<details>
+<summary>更多状态：AI 自动处理关闭时的提醒</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/ai-off-dark.png">
+  <img src="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/panel-preview/ai-off-light.png" alt="AI 自动处理关闭时，面板顶部显示提醒和一键重新开启按钮" width="860">
+</picture>
+
+</details>
+
 ## 安装
 
 在 DSH 的「插件 → 插件市场」搜索 `mobile-review` 或「真机预览」，安装并启用即可。也可以在「插件 → 添加插件」输入 `dsh-mobile-review`。插件会自动注册好 MCP，并一并安装内核 `mobile-review`，不需要再手动配置。
