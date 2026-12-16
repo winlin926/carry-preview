@@ -1,5 +1,6 @@
 export const RESERVED_PREFIX = '/_mobile_review_'
 export const OVERLAY_PATH = '/_mobile_review_/overlay.js'
+export const CAPTURE_PATH = '/_mobile_review_/capture.js'
 const OVERLAY_ATTR = 'data-mobile-review'
 const VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cover'
 const TAG = '<script src="' + OVERLAY_PATH + '" ' + OVERLAY_ATTR + '="1"></script>'

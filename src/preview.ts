@@ -126,6 +126,7 @@ async function launch(options: Options, store: Store, signal: AbortSignal): Prom
   const server = createMobileReviewServer({
     upstreamPort, upstreamHost: upstream.hostname.replace(/^\[|\]$/g, ''), token, store, log, startedAt,
     overlayScript: readFileSync(new URL('../dist/overlay.js', import.meta.url), 'utf8'),
+    captureScript: readFileSync(new URL('../dist/capture.js', import.meta.url), 'utf8'),
     version: VERSION, localHosts: new Set(['localhost', '127.0.0.1', '::1', ...lan]),
     qrPage: async (lanOnly) => state ? renderQrPage(basename(project), state, lanOnly) : '正在启动预览…',
   })

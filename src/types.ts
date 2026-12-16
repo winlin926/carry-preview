@@ -1,5 +1,18 @@
 /** Records appended to .mobile-review/events.jsonl, one JSON per line. */
 
+export interface SourceLocation {
+  file: string
+  line?: number
+  column?: number
+}
+
+export interface FrameworkInfo {
+  name: 'react' | 'vue' | 'svelte' | 'astro'
+  /** Component chain from root to the component that rendered the element. */
+  components: string[]
+  source?: SourceLocation
+}
+
 export interface TargetInfo {
   selector: string
   tag: string
@@ -8,6 +21,10 @@ export interface TargetInfo {
   text: string
   /** Element markup with input values stripped, capped at 400 chars. */
   outerHTML: string
+  /** High-signal computed styles (display, position, typography, box, overflow, z-index). */
+  styles?: Record<string, string>
+  /** Best-effort framework component chain and source location, dev builds only. */
+  framework?: FrameworkInfo
 }
 
 export interface RectInfo {
@@ -42,6 +59,23 @@ export interface NetworkEntry {
   ms: number
 }
 
+export interface Diagnostics {
+  /** documentElement.scrollWidth exceeds the viewport width. */
+  pageOverflowX: boolean
+  /** The annotated element extends past the right edge of the viewport. */
+  elementOffscreenRight: boolean
+  /** The element looks like a tap target (button, link, form control, role, tabindex). */
+  interactive: boolean
+  /** Interactive element smaller than 44 × 44 CSS px. */
+  smallTouchTarget: boolean
+}
+
+export interface Screenshot {
+  mime: string
+  /** Base64 image data without the data URL prefix. */
+  data: string
+}
+
 export interface FeedbackRecord {
   type: 'feedback'
   id: string
@@ -54,6 +88,8 @@ export interface FeedbackRecord {
   console: ConsoleEntry[]
   network: NetworkEntry[]
   ua: string
+  diagnostics?: Diagnostics
+  screenshot?: Screenshot
 }
 
 export interface AckRecord {
@@ -61,6 +97,7 @@ export interface AckRecord {
   id: string
   at: number
   by: 'mcp'
+  summary?: string
 }
 
 export interface SessionRecord {

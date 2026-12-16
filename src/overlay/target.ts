@@ -1,9 +1,23 @@
-import type { RectInfo, TargetInfo } from '../types.js'
+import type { Diagnostics, RectInfo, TargetInfo } from '../types.js'
+import { frameworkOf } from './framework.js'
 
 const ID_PATTERN = /^[A-Za-z][\w-]*$/
 const MAX_SELECTOR = 200
 const MAX_ID = 80
 const MAX_TESTID = 60
+const MAX_CLASSES = 24
+const MAX_STYLE = 120
+const INTERACTIVE = [
+  'a[href]', 'button', 'input:not([type="hidden"])', 'select', 'textarea', 'summary', 'label',
+  '[role="button"]', '[role="link"]', '[role="tab"]', '[role="menuitem"]', '[role="checkbox"]',
+  '[role="switch"]', '[role="radio"]', '[role="option"]', '[contenteditable=""]', '[contenteditable="true"]',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',')
+const STYLE_PROPS: ReadonlyArray<readonly [string, string]> = [
+  ['display', 'display'], ['position', 'position'], ['fontSize', 'font-size'], ['lineHeight', 'line-height'],
+  ['color', 'color'], ['backgroundColor', 'background-color'], ['padding', 'padding'], ['margin', 'margin'],
+  ['overflow', 'overflow'], ['zIndex', 'z-index'],
+]
 
 function nthOfType(element: Element): string {
   const tag = element.tagName.toLowerCase()
@@ -61,14 +75,53 @@ export function rectOf(rect: DOMRect): RectInfo {
   return { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width), h: Math.round(rect.height) }
 }
 
+function shorthand(style: CSSStyleDeclaration, name: 'padding' | 'margin'): string {
+  const value = style.getPropertyValue(name).trim()
+  if (value) return value
+  return ['top', 'right', 'bottom', 'left'].map((side) => style.getPropertyValue(name + '-' + side).trim()).join(' ')
+}
+
+/** Ten high-signal computed styles; verbose values are clipped to keep reports small. */
+export function stylesOf(element: Element): Record<string, string> {
+  const style = getComputedStyle(element)
+  const styles: Record<string, string> = {}
+  for (const [key, prop] of STYLE_PROPS) {
+    const value = (prop === 'padding' || prop === 'margin' ? shorthand(style, prop) : style.getPropertyValue(prop)).trim()
+    if (value) styles[key] = value.slice(0, MAX_STYLE)
+  }
+  return styles
+}
+
+function interactiveOf(element: Element): boolean {
+  try {
+    return element.matches(INTERACTIVE)
+  } catch {
+    return false
+  }
+}
+
+/** Mobile-specific signals that are easy to miss in a text report. */
+export function diagnosticsOf(element: Element, bounds: DOMRect): Diagnostics {
+  const interactive = interactiveOf(element)
+  return {
+    pageOverflowX: document.documentElement.scrollWidth > innerWidth + 1,
+    elementOffscreenRight: bounds.right > innerWidth + 1,
+    interactive,
+    smallTouchTarget: interactive && (bounds.width < 44 || bounds.height < 44),
+  }
+}
+
 export function targetOf(element: Element): TargetInfo {
-  const classes = Array.from(element.classList).slice(0, 8)
+  const classes = Array.from(element.classList).slice(0, MAX_CLASSES)
+  const framework = frameworkOf(element)
   const info: TargetInfo = {
     selector: selectorFor(element),
     tag: element.tagName.toLowerCase(),
     classes,
     text: (element.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 200),
     outerHTML: sanitize(element.outerHTML),
+    styles: stylesOf(element),
+    ...(framework ? { framework } : {}),
   }
   if (element.id) info.id = element.id.slice(0, 80)
   return info

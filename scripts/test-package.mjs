@@ -16,7 +16,7 @@ function npm(cwd, ...args) {
 function install(dir) {
   const [pack] = JSON.parse(npm(process.cwd(), 'pack', '--foreground-scripts=false', '--json', '--pack-destination', dir))
   const files = pack.files.map(file => file.path)
-  for (const name of ['README.md', 'README.zh-CN.md', 'INSTALL.md', 'INSTALL.zh-CN.md', 'SKILL.md', 'LICENSE', 'dist/overlay.js']) {
+  for (const name of ['README.md', 'README.zh-CN.md', 'INSTALL.md', 'INSTALL.zh-CN.md', 'SKILL.md', 'LICENSE', 'dist/overlay.js', 'dist/capture.js']) {
     assert.ok(files.includes(name), '安装包缺少 ' + name)
   }
   for (const file of files) {
@@ -46,7 +46,7 @@ async function checkMcp(version) {
       try {
         assert.equal(mcp.client.getServerVersion().version, version)
         assert.deepEqual((await mcp.client.listTools()).tools.map(tool => tool.name).sort(), [
-          'get_mobile_feedback', 'resolve_feedback', 'start_preview', 'stop_preview',
+          'get_mobile_feedback', 'resolve_feedback', 'start_preview', 'stop_preview', 'wait_for_feedback',
         ])
         const start = await mcp.call('start_preview', { projectDir, url })
         assert.ok(!start.isError, start.text)

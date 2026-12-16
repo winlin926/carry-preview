@@ -11,7 +11,7 @@ mobile-review mcp                            启动 MCP stdio 服务
   同网预览示例    mobile-review 5173 --tunnel off
 
   --listen <port>                            监听端口（默认 5180，占用则随机）
-  --tunnel auto|tailscale|cloudflare|off     公网通道（默认 auto）
+  --tunnel off|auto|tailscale|cloudflare     公网通道（默认 off，仅局域网）
   --upstream <host>                          上游主机（默认 127.0.0.1）
   --dir <path>                               状态目录（默认 <cwd>/.mobile-review）
   --quiet                                    省略终端二维码
@@ -27,7 +27,7 @@ function parse() {
       quiet: { type: 'boolean' },
       listen: { type: 'string' },
       port: { type: 'string' },
-      tunnel: { type: 'string', default: 'auto' },
+      tunnel: { type: 'string', default: 'off' },
       upstream: { type: 'string', default: '127.0.0.1' },
       dir: { type: 'string', default: STATE_DIR_NAME },
     },

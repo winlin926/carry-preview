@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { connectMcp } from './fixtures/client.js'
@@ -45,7 +45,7 @@ it('serves both MCP entry points, reads legacy state late and resolves only real
   onTestFinished(close)
   expect(client.getServerVersion()?.name).toBe('mobile-review')
   expect((await client.listTools()).tools.map((t) => t.name).sort()).toEqual([
-    'get_mobile_feedback', 'resolve_feedback', 'start_preview', 'stop_preview',
+    'get_mobile_feedback', 'resolve_feedback', 'start_preview', 'stop_preview', 'wait_for_feedback',
   ])
   const empty = await call('get_mobile_feedback')
   expect(empty.text).toContain('mobile-review <port>')
@@ -61,7 +61,10 @@ it('serves both MCP entry points, reads legacy state late and resolves only real
   const other = tempProject()
   expect((await call('get_mobile_feedback', { projectDir: other })).text).toContain('start_preview')
   const ids = ['abc', 'abc', 'unknown']
-  expect((await call('resolve_feedback', { ids })).json().resolved).toBe(1)
+  expect((await call('resolve_feedback', { ids, summary: '已补底部安全区' })).json().resolved).toBe(1)
   expect((await call('resolve_feedback', { ids })).json().resolved).toBe(0)
   expect((await call('get_mobile_feedback', { includeResolved: true })).json()).toMatchObject({ unresolved: 0, total: 1 })
+  const ack = readFileSync(join(dir, '.mobile-review', 'events.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+    .find((record) => record.type === 'ack')
+  expect(ack).toMatchObject({ id: 'abc', by: 'mcp', summary: '已补底部安全区' })
 })

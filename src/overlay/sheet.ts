@@ -1,9 +1,11 @@
 import type { FeedbackRecord } from '../types.js'
+import { captureShot } from './shot.js'
 import { fitSheet, highlightTarget } from './viewport.js'
 
 type Snapshot = Omit<FeedbackRecord, 'note' | 'id' | 'type' | 'at'>
 
-export const PANEL = `<div class="shade" hidden></div>
+export const PANEL = `<div class="pins"></div>
+<div class="shade" hidden></div>
 <div class="rect" hidden></div>
 <section class="sheet" role="dialog" aria-modal="true" aria-label="添加批注" hidden>
   <div class="body">
@@ -28,9 +30,17 @@ export function createSheet(root: ShadowRoot, onClose: () => void) {
   const toast = root.querySelector<HTMLElement>('.toast')!
   const details = root.querySelector('details')!
   let picked: Snapshot | undefined
+  let pickedElement: Element | undefined
   let detach: (() => void) | undefined
   let requestId: string
   let timer = 0
+
+  function notify(message: string) {
+    clearTimeout(timer)
+    toast.textContent = message
+    toast.hidden = false
+    timer = window.setTimeout(() => { toast.hidden = true }, 3200)
+  }
 
   function close() {
     if (!picked || send.disabled) return
@@ -38,11 +48,13 @@ export function createSheet(root: ShadowRoot, onClose: () => void) {
     detach?.()
     sheet.hidden = shade.hidden = rect.hidden = true
     picked = undefined
+    pickedElement = undefined
     onClose()
   }
 
   function show(snapshot: Snapshot, element: Element) {
     picked = snapshot
+    pickedElement = element
     clearTimeout(timer)
     const { target, rect: box, viewport, console: logs, network } = picked
     requestId = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
@@ -74,11 +86,12 @@ export function createSheet(root: ShadowRoot, onClose: () => void) {
     send.textContent = '发送中…'
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 12_000)
+    const screenshot = await captureShot(pickedElement, picked.rect)
     let sent = false
     try {
       const response = await fetch('/_mobile_review_/feedback', {
         method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal,
-        body: JSON.stringify({ ...picked, requestId, note: note.value.trim() }),
+        body: JSON.stringify({ ...picked, requestId, note: note.value.trim(), ...(screenshot ? { screenshot } : {}) }),
       })
       sent = response.ok && !!(await response.json()).id
     } catch {
@@ -92,15 +105,12 @@ export function createSheet(root: ShadowRoot, onClose: () => void) {
       return
     }
     close()
-    toast.textContent = '批注已发到电脑'
-    toast.hidden = false
-    clearTimeout(timer)
-    timer = window.setTimeout(() => { toast.hidden = true }, 2300)
+    notify('批注已发到电脑')
   }
   cancel.onclick = close
   sheet.onkeydown = (event) => {
     event.stopPropagation()
     if (event.key === 'Escape') close()
   }
-  return { show }
+  return { show, notify }
 }

@@ -25,7 +25,7 @@ button:disabled { opacity:.58; }
   -webkit-backdrop-filter:blur(22px) saturate(160%); backdrop-filter:blur(22px) saturate(160%);
 }
 .ball {
-  color:${ACCENT}; width:48px; height:48px; padding:0; border-radius:50%; pointer-events:auto; touch-action:none;
+  z-index:2; color:${ACCENT}; width:48px; height:48px; padding:0; border-radius:50%; pointer-events:auto; touch-action:none;
   display:grid; place-items:center; right:calc(14px + env(safe-area-inset-right));
   top:clamp(calc(10px + env(safe-area-inset-top)),var(--y,70%),calc(100% - 58px - env(safe-area-inset-bottom)));
 }
@@ -33,8 +33,16 @@ button:disabled { opacity:.58; }
 .ball[aria-pressed=true] { color:white; background:${ACCENT}; box-shadow:0 2px 6px ${ACCENT}42; }
 .hint,.toast {
   left:50%; transform:translateX(-50%); top:calc(16px + env(safe-area-inset-top));
-  white-space:nowrap; padding:11px 18px; border-radius:25px; font-size:14px; font-weight:600;
+  white-space:nowrap; max-width:calc(100vw - 24px); overflow:hidden; text-overflow:ellipsis;
+  padding:11px 18px; border-radius:25px; font-size:14px; font-weight:600;
 }
+.pins { position:fixed; inset:0; pointer-events:none; }
+.pin {
+  position:fixed; pointer-events:auto; min-height:0; width:22px; height:22px; padding:0;
+  border-radius:50% 50% 50% 3px; transform:translate(-50%,-100%); background:#d9773f; color:#fff;
+  font-size:11px; font-weight:700; line-height:22px; box-shadow:0 2px 8px #0003,0 0 0 2px #fff;
+}
+.pin.resolved { background:#1f8a5b; }
 .shade { position:fixed; inset:0; pointer-events:auto; touch-action:none; background:#0b183629; }
 .rect { position:fixed; border-radius:9px; outline:2px solid ${ACCENT}; background:${ACCENT}24; box-shadow:0 0 0 4px #fff6; }
 .sheet {

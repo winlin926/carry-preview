@@ -1,5 +1,8 @@
 import { randomBytes } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, realpathSync, statSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync, existsSync, mkdirSync, realpathSync, statSync, readFileSync, renameSync, rmSync, watch, writeFileSync,
+} from 'node:fs'
+import type { FSWatcher } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import type { AckRecord, EventRecord, FeedbackRecord, SessionRecord, StateFile } from './types.js'
 
@@ -16,7 +19,14 @@ export class Store {
     mkdirSync(dir, { recursive: true })
     const ignore = join(dir, '.gitignore')
     // The log lives inside the user's project; keep it out of their commits without touching their .gitignore.
-    if (!existsSync(ignore)) writeFileSync(ignore, '*\n')
+    if (!existsSync(ignore)) {
+      try {
+        writeFileSync(ignore, '*\n', { flag: 'wx' })
+      } catch (error) {
+        // Another CLI or MCP process can create the same folder concurrently.
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+      }
+    }
   }
 
   append(record: EventRecord): void {
@@ -57,30 +67,84 @@ export class Store {
     return records
   }
 
-  feedback(): { items: FeedbackRecord[]; resolved: Set<string> } {
+  snapshot(): { items: FeedbackRecord[]; acks: Map<string, AckRecord> } {
     const items: FeedbackRecord[] = []
-    const resolved = new Set<string>()
+    const acks = new Map<string, AckRecord>()
     for (const record of this.readAll()) {
       if (record.type === 'feedback') items.push(record)
-      else if (record.type === 'ack') resolved.add(record.id)
+      else if (record.type === 'ack') acks.set(record.id, record)
     }
-    return { items, resolved }
+    return { items, acks }
   }
 
-  resolveFeedback(ids: string[]): number {
+  feedback(): { items: FeedbackRecord[]; resolved: Set<string> } {
+    const { items, acks } = this.snapshot()
+    return { items, resolved: new Set(acks.keys()) }
+  }
+
+  resolveFeedback(ids: string[], summary?: string): number {
     const { items, resolved } = this.feedback()
     const known = new Set(items.map((item) => item.id))
     const fresh = [...new Set(ids)].filter((id) => known.has(id) && !resolved.has(id))
-    for (const id of fresh) this.ack(id)
+    for (const id of fresh) this.ack(id, summary)
     return fresh.length
   }
 
-  ack(id: string): void {
-    this.append({ type: 'ack', id, at: Date.now(), by: 'mcp' } satisfies AckRecord)
+  ack(id: string, summary?: string): void {
+    const note = summary?.trim().slice(0, 500)
+    this.append({ type: 'ack', id, at: Date.now(), by: 'mcp', ...(note ? { summary: note } : {}) } satisfies AckRecord)
   }
 
   session(record: Omit<SessionRecord, 'type' | 'at'>): void {
     this.append({ type: 'session', at: Date.now(), ...record })
+  }
+}
+
+/** Watch events.jsonl for appends from this or other processes; 1s stat polling is the fallback. */
+export function watchEvents(dir: string, onChange: () => void): () => void {
+  const file = join(dir, 'events.jsonl')
+  const current = () => {
+    try {
+      const info = statSync(file)
+      return info.mtimeMs + ':' + info.size
+    } catch {
+      return ''
+    }
+  }
+  let disposed = false
+  let signature = current()
+  let timer: NodeJS.Timeout | undefined
+  const trigger = () => {
+    if (disposed || timer) return
+    timer = setTimeout(() => {
+      timer = undefined
+      if (!disposed) onChange()
+    }, 40)
+    timer.unref?.()
+  }
+  let watcher: FSWatcher | undefined
+  try {
+    watcher = watch(dir, (_event, filename) => {
+      if (filename && String(filename) !== 'events.jsonl') return
+      signature = current()
+      trigger()
+    })
+    watcher.on('error', () => {})
+  } catch {
+    watcher = undefined
+  }
+  const poll = setInterval(() => {
+    const next = current()
+    if (next === signature) return
+    signature = next
+    trigger()
+  }, 1000)
+  poll.unref?.()
+  return () => {
+    disposed = true
+    clearTimeout(timer)
+    clearInterval(poll)
+    watcher?.close()
   }
 }
 
