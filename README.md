@@ -127,6 +127,10 @@ npm pack --dry-run
 
 `npm run test:package` installs the packed tarball in an empty folder and checks the CLI, the MCP server and the size of the annotation script. Add `-- --browser` to also run the mobile browser tests against the installed package. Browser emulation can't confirm touch, the software keyboard or safe areas on a real device, so follow the device checklist in [INSTALL.md](INSTALL.md) as well.
 
+## Related tools
+
+[dsh-carry](https://github.com/winlin926/dsh-carry): remote-control plugin for DeepSeek Harness — continue sessions, approve tool calls and preview workspace files from your phone.
+
 ## License
 
 [MIT](LICENSE)

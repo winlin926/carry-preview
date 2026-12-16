@@ -126,6 +126,10 @@ npm pack --dry-run
 
 `npm run test:package` 会把打包产物装进一个空目录，验证 CLI、MCP 服务和注入脚本体积是否正常；加上 `-- --browser` 可以对安装包跑一遍移动端浏览器自动化测试。不过浏览器模拟测不出真机的触摸手感、软键盘顶起和刘海/底部安全区，发版前请按 [真机验收清单](INSTALL.zh-CN.md#真机验收清单) 过一遍实机。
 
+## 相关工具
+
+[dsh-carry](https://github.com/winlin926/dsh-carry)：DeepSeek Harness 远程控制插件，手机扫码续聊、审批工具调用与预览工作区文件。
+
 ## 许可证
 
 [MIT](LICENSE)

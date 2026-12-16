@@ -10,13 +10,15 @@
     "dsh": ">=0.3.0-rc.1 <0.4.0"
   },
   "exports": {
-    ".": "./index.js",
+    ".": "./dist/index.js",
+    "./client": "./dist/client.js",
+    "./typert": "./dist/typert.js",
     "./package.json": "./package.json",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./locale/*.json": "./locale/*.json"
   },
   "files": [
-    "index.js",
+    "dist",
     "cordis.patch.yml",
     "icon.svg",
     "assets",
@@ -26,10 +28,35 @@
     "LICENSE"
   ],
   "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" }
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
   },
   "dependencies": {
-    "mobile-review": "^1.0.0"
+    "mobile-review": "^1.0.0",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.2.0",
+    "@deepseek-ai/schemastery": ">=3.20.0 <4",
+    "@deepseek-ai/dsh-typert-protocol": ">=0.3.0-rc.1 <0.4.0",
+    "@deepseek-ai/dsh-skill": ">=0.3.0-rc.1 <0.4.0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": { "optional": true },
+    "@deepseek-ai/schemastery": { "optional": true },
+    "@deepseek-ai/dsh-typert-protocol": { "optional": true },
+    "@deepseek-ai/dsh-skill": { "optional": true }
+  },
+  "devDependencies": {
+    "tsdown": "^0.23.10"
   },
   "publishConfig": {
     "access": "public"
@@ -44,6 +71,9 @@
     "url": "https://github.com/winlin926/mobile-review/issues"
   },
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "npm run build",
+    "pretest": "npm run build",
     "test": "node --test test.mjs"
   }
 }

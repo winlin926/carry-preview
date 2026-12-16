@@ -33,7 +33,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json && tsdown",
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json && tsdown && node scripts/build-plugin.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "vitest run test/e2e.test.ts",
