@@ -1,6 +1,6 @@
 {
   "name": "mobile-review",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Open your localhost dev server on a real phone, tap any element to leave a note, and let your coding agent read it over MCP and fix the code.",
   "type": "module",
   "license": "MIT",

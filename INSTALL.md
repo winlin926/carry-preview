@@ -38,7 +38,7 @@ To use a source build in other projects, pick one of these options.
 
 ```bash
 npm init -y
-npm install ./mobile-review-1.1.0.tgz
+npm install ./mobile-review-1.1.1.tgz
 npm exec --offline -- mobile-review --version
 ```
 
