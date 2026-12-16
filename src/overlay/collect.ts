@@ -1,6 +1,6 @@
 import type { ConsoleEntry, NetworkEntry } from '../types.js'
+import { COLLECT_LIMIT } from '../limits.js'
 
-const LIMIT = 20
 /** Our own endpoints; watching them would report our own upload failures as page errors. */
 const RESERVED_PATH = '/_mobile_review_/'
 
@@ -11,7 +11,7 @@ export interface Collector {
 
 function push<T>(list: T[], item: T): void {
   list.push(item)
-  if (list.length > LIMIT) list.shift()
+  if (list.length > COLLECT_LIMIT) list.shift()
 }
 
 function describe(value: unknown): string {

@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
+import {
+  COLLECT_LIMIT, MAX_CLASSES, MAX_OUTER_HTML, MAX_SCREENSHOT_BYTES,
+} from './limits.js'
 import type {
   ConsoleEntry, Diagnostics, FeedbackRecord, FrameworkInfo, NetworkEntry, Screenshot, SourceLocation, TargetInfo,
 } from './types.js'
 
-const MAX_CLASSES = 24
-const MAX_SCREENSHOT_BYTES = 60 * 1024
 const STYLE_KEYS = [
   'display', 'position', 'fontSize', 'lineHeight', 'color', 'backgroundColor', 'padding', 'margin', 'overflow', 'zIndex',
 ] as const
@@ -93,7 +94,7 @@ function targetFrom(value: unknown): TargetInfo {
     id: text(raw.id, 80) || undefined,
     classes,
     text: text(raw.text, 200),
-    outerHTML: text(raw.outerHTML, 400),
+    outerHTML: text(raw.outerHTML, MAX_OUTER_HTML),
     ...(styles ? { styles } : {}),
     ...(framework ? { framework } : {}),
   }
@@ -101,7 +102,7 @@ function targetFrom(value: unknown): TargetInfo {
 
 function consoleFrom(value: unknown): ConsoleEntry[] {
   if (!Array.isArray(value)) return []
-  return value.slice(0, 20).map((item) => {
+  return value.slice(0, COLLECT_LIMIT).map((item) => {
     const raw = (item ?? {}) as Record<string, unknown>
     return { level: text(raw.level, 20), text: text(raw.text, 500), at: round(raw.at) }
   })
@@ -109,7 +110,7 @@ function consoleFrom(value: unknown): ConsoleEntry[] {
 
 function networkFrom(value: unknown): NetworkEntry[] {
   if (!Array.isArray(value)) return []
-  return value.slice(0, 20).map((item) => {
+  return value.slice(0, COLLECT_LIMIT).map((item) => {
     const raw = (item ?? {}) as Record<string, unknown>
     return {
       method: text(raw.method, 10),

@@ -1,9 +1,8 @@
 import { snapdom } from '@zumer/snapdom'
+import { CAPTURE_TIMEOUT_MS, MAX_SCREENSHOT_BYTES } from '../limits.js'
 
 interface Box { x: number; y: number; w: number; h: number }
 
-const MAX_BYTES = 60 * 1024
-const MAX_WAIT = 800
 const PAD = 28
 const QUALITIES = [0.8, 0.68, 0.56, 0.44, 0.34]
 
@@ -56,7 +55,7 @@ async function shot(rect: Box): Promise<string | undefined> {
     exclude: ['#mobile-review-root'],
     excludeMode: 'remove',
   })
-  if (Date.now() - started > MAX_WAIT) return
+  if (Date.now() - started > CAPTURE_TIMEOUT_MS) return
   const source = await capture.toCanvas()
   if (!source.width || !source.height) return
   const canvas = document.createElement('canvas')
@@ -82,9 +81,9 @@ async function shot(rect: Box): Promise<string | undefined> {
   let current = canvas
   for (let round = 0; round < 4; round++) {
     for (const quality of QUALITIES) {
-      if (Date.now() - started > MAX_WAIT) return
+      if (Date.now() - started > CAPTURE_TIMEOUT_MS) return
       const blob = await encode(current, quality)
-      if (blob && blob.size <= MAX_BYTES) return dataUrl(blob)
+      if (blob && blob.size <= MAX_SCREENSHOT_BYTES) return dataUrl(blob)
     }
     current = scaled(current, 0.75)
   }

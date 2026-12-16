@@ -2,11 +2,19 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-![Annotation loop demo on a React 19 sample app (recorded in a mobile viewport): tap an element, send a note, and watch the pin turn green with the fix summary](https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/demo.gif)
+> Preview your Web / H5 project on a real phone and browse the whole product from the landing page. When something looks wrong, tap the element and leave a note: your AI edits the code, the phone hot-reloads, and the orange pin turns green live.
 
-Open your local dev server on a real phone. When something looks wrong, tap it and write a note. Your coding agent reads the note over MCP together with the component chain, source location, annotated screenshot, mobile viewport/safe-area diagnostics, and the console errors and failed requests from that moment. After the fix is saved, the phone hot-reloads, the note's pin turns from orange to green, and a short fix summary appears.
+Works with **Claude Code, Cursor, Codex, DeepSeek Harness (DSH)** and any MCP-capable AI coding tool. No changes to app code, no app to install on the phone, and full proxying for multi-page and SPA routing.
 
-You don't install anything in your app. mobile-review runs a reverse proxy in front of your dev server and adds a small annotation script to the HTML it serves. Hot reload still works, so you see the fix on the phone as soon as the agent saves the file.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/workflow-en-dark.svg">
+  <img src="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/workflow-en-light.svg" alt="Four-step mobile-review loop: scan the QR code to open your localhost app on a real phone; tap an element and write a note; your coding agent reads the note, source context and screenshot over MCP and fixes the code; the pin on your phone turns green with the fix summary." width="1200">
+</picture>
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/demo-poster.webp">
+  <img src="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/demo.gif" alt="Annotation loop demo on a React 19 sample app (recorded in a mobile viewport): tap an element, send a note, and watch the pin turn green with the fix summary" width="300">
+</picture>
 
 > [!NOTE]
 > Try it without installing: `npx mobile-review 5173`. Also on npm: `npm install -g mobile-review`. In DeepSeek Harness, install the `dsh-mobile-review` plugin. For other AI coding tools, add the MCP server below.
@@ -60,7 +68,7 @@ Every tool accepts `projectDir`. Pass the absolute path of the app's root folder
 
 | Field | Details |
 | --- | --- |
-| Element | CSS selector, tag, id, up to 24 classes, text and up to 400 characters of markup with form `value` attributes removed. In dev builds it also extracts the component chain and source location: React 18 (`_debugSource`), React 19 (`_debugOwner` + first `_debugStack` frame), Vue 3 (`__vueParentComponent` chain + `__file`), Svelte (`__svelte_meta.loc`) and Astro (`data-astro-source-file` / `data-astro-source-loc`) |
+| Element | CSS selector, tag, id, up to 24 classes, text and up to 400 characters of markup with form `value` attributes removed. In dev builds it also extracts the component chain and source location: React 18 (`_debugSource`, with line and column), React 19 (`_debugOwner` chain; `_debugStack` contributes only the source file, not compiled line numbers), Vue 3 (`__vueParentComponent` chain + `__file`), Svelte (`__svelte_meta.loc`) and Astro (`data-astro-source-file` / `data-astro-source-loc`) |
 | Visual | Cropped viewport screenshot with a red highlight box, JPEG ≤ 60KB. The capture script preloads in the background when the note sheet opens; capture happens on send and is skipped on failure or timeout |
 | Computed styles | `display`, `position`, `fontSize`, `lineHeight`, `color`, `backgroundColor`, `padding`, `margin`, `overflow`, `zIndex` |
 | Mobile diagnostics | Horizontal page overflow, element past the right viewport edge, interactive element, touch target smaller than 44 × 44px |
@@ -107,6 +115,11 @@ The built-in tunnels are a temporary fallback and are frozen. For cross-network 
 - Any dev server that serves HTML over HTTP, such as Vite, Next.js or webpack. WebSocket hot reload is forwarded.
 - Optional, for access from other networks: [Tailscale](https://tailscale.com/kb/1223/funnel) or [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/).
 
+For AI tools, [llms.txt](llms.txt) is a compact overview of the MCP tools and note fields.
+
+<details>
+<summary>Development</summary>
+
 ## Development
 
 ```bash
@@ -120,6 +133,8 @@ npm pack --dry-run
 ```
 
 To try the bundled fixture page from a checkout, run `npm run build && npm run demo`. `npm run test:package` installs the packed tarball in an empty folder and checks the CLI, the MCP server and the size of the annotation script. Add `-- --browser` to also run the mobile browser tests against the installed package. Browser emulation can't confirm touch, the software keyboard or safe areas on a real device, so follow the device checklist in [INSTALL.md](INSTALL.md) as well.
+
+</details>
 
 ## Related tools
 

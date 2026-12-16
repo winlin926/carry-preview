@@ -3,7 +3,8 @@ import type { FrameworkInfo, SourceLocation } from '../types.js'
 const MAX_COMPONENTS = 8
 const MAX_NAME = 60
 const MAX_FILE = 300
-const IGNORE_FRAME = /(?:node_modules|\/react-dom(?:\.|[/@])|jsx-dev-runtime|react_stack_bottom_frame|react-stack-bottom-frame|react-stack-top-frame|\/@vite\/|\/@react-refresh|\(native\))/i
+const IGNORE_FRAME = /(?:node_modules|\/react-dom(?:\.|[/@])|jsx-dev-runtime|react_stack_bottom_frame|react-stack-bottom-frame|react-stack-top-frame|\/@vite\/|\/@react-refresh|\(native\)|\/_next\/static\/chunks\/|\/static\/js\/bundle\.js(?:[?#:]|$)|\/assets\/index-[\w-]+\.js(?:[?#:]|$))/i
+const EXTENSION_OR_ANONYMOUS = /^(?:(?:chrome|moz|safari|safari-web)-extension:|<anonymous>)/i
 
 function text(value: unknown, limit: number): string | undefined {
   if (typeof value !== 'string') return
@@ -15,18 +16,32 @@ function positive(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value) : undefined
 }
 
+function read<T = unknown>(target: unknown, key: string): T | undefined {
+  if (!target || (typeof target !== 'object' && typeof target !== 'function')) return
+  try {
+    return (target as Record<string, unknown>)[key] as T | undefined
+  } catch {
+    return undefined
+  }
+}
+
 function normalizeFile(value: unknown): string | undefined {
   const raw = text(value, 600)
-  if (!raw) return
+  if (!raw || EXTENSION_OR_ANONYMOUS.test(raw)) return
   let file = raw
-  if (/^https?:\/\//i.test(file)) {
+  if (/^file:\/\//i.test(file)) {
+    file = file.slice('file://'.length)
+  } else if (/^https?:\/\//i.test(file)) {
     try {
       file = new URL(file).pathname
     } catch {}
   } else if (file.startsWith('webpack-internal:///')) {
     file = file.slice('webpack-internal:///'.length)
+    file = file.replace(/^\([^)]*\)\//, '')
   }
   file = file.replace(/[?#].*$/, '')
+  file = file.replace(/^\/@fs\//, '')
+  if (/^\/[A-Za-z]:[\\/]/.test(file)) file = file.slice(1)
   if (file.startsWith('./')) file = file.slice(2)
   return text(file, MAX_FILE)
 }
@@ -35,7 +50,11 @@ function baseName(file: string): string {
   return (file.split(/[\\/]/).pop() ?? file).replace(/\.(?:vue|svelte|astro|[cm]?[jt]sx?)$/i, '')
 }
 
-/** First user-space frame in a V8/WebKit/Firefox stack string, React internals skipped. */
+/**
+ * First user-space source file in a V8/WebKit/Firefox stack string, React internals and compiled
+ * bundles skipped. Only the file is returned: React 19's `_debugStack` points at compiled output,
+ * so its line and column would often send an agent to the wrong source line.
+ */
 export function parseStackLocation(stack: string): SourceLocation | undefined {
   if (typeof stack !== 'string' || !stack) return
   for (const line of stack.split('\n')) {
@@ -54,13 +73,7 @@ export function parseStackLocation(stack: string): SourceLocation | undefined {
     if (!match) continue
     const file = normalizeFile(match[1])
     if (!file) continue
-    const lineNumber = Number(match[2])
-    const columnNumber = Number(match[3])
-    return {
-      file,
-      ...(lineNumber > 0 ? { line: lineNumber } : {}),
-      ...(columnNumber > 0 ? { column: columnNumber } : {}),
-    }
+    return { file }
   }
   return undefined
 }
@@ -68,12 +81,11 @@ export function parseStackLocation(stack: string): SourceLocation | undefined {
 function componentName(type: unknown, depth = 0): string | undefined {
   if (!type || depth > 3) return
   if (typeof type === 'function') {
-    const fn = type as { displayName?: unknown; name?: unknown }
-    return text(fn.displayName, MAX_NAME) ?? text(fn.name, MAX_NAME)
+    return text(read(type, 'displayName'), MAX_NAME) ?? text(read(type, 'name'), MAX_NAME)
   }
   if (typeof type === 'object') {
-    const value = type as Record<string, unknown>
-    return text(value.displayName, MAX_NAME) ?? componentName(value.render, depth + 1) ?? componentName(value.type, depth + 1)
+    return text(read(type, 'displayName'), MAX_NAME) ?? componentName(read(type, 'render'), depth + 1)
+      ?? componentName(read(type, 'type'), depth + 1)
   }
   return undefined
 }
@@ -89,36 +101,41 @@ interface FiberLike {
 }
 
 function sourceOfFiber(fiber: FiberLike): SourceLocation | undefined {
-  const debug = fiber._debugSource
+  const debug = read<FiberLike['_debugSource']>(fiber, '_debugSource')
   if (debug && typeof debug === 'object') {
-    const file = normalizeFile(debug.fileName)
+    const file = normalizeFile(read(debug, 'fileName'))
     if (file) {
-      const line = positive(Number(debug.lineNumber))
-      const column = positive(Number(debug.columnNumber))
+      const line = positive(Number(read(debug, 'lineNumber')))
+      const column = positive(Number(read(debug, 'columnNumber')))
       return { file, ...(line ? { line } : {}), ...(column ? { column } : {}) }
     }
   }
-  const stack = fiber._debugStack
-  if (stack && typeof stack === 'object' && typeof stack.stack === 'string') {
-    return parseStackLocation(stack.stack)
+  const stack = read<FiberLike['_debugStack']>(fiber, '_debugStack')
+  const raw = read(stack, 'stack')
+  if (typeof raw === 'string') {
+    return parseStackLocation(raw)
   }
   return undefined
 }
 
 function reactComponents(fiber: FiberLike): string[] {
   const names: string[] = []
-  let owner = fiber._debugOwner
-  while (owner && typeof owner === 'object' && names.length < MAX_COMPONENTS) {
-    const name = componentName(owner.type)
+  const seen = new Set<FiberLike>()
+  let owner = read<FiberLike>(fiber, '_debugOwner')
+  while (owner && typeof owner === 'object' && !seen.has(owner) && names.length < MAX_COMPONENTS) {
+    seen.add(owner)
+    const name = componentName(read(owner, 'type'))
     if (name && names[names.length - 1] !== name) names.push(name)
-    owner = owner._debugOwner
+    owner = read<FiberLike>(owner, '_debugOwner')
   }
   if (names.length === 0) {
-    let current = fiber.return
-    while (current && typeof current === 'object' && names.length < MAX_COMPONENTS) {
-      const name = componentName(current.type)
+    const visited = new Set<FiberLike>()
+    let current = read<FiberLike>(fiber, 'return')
+    while (current && typeof current === 'object' && !visited.has(current) && names.length < MAX_COMPONENTS) {
+      visited.add(current)
+      const name = componentName(read(current, 'type'))
       if (name && names[names.length - 1] !== name) names.push(name)
-      current = current.return
+      current = read<FiberLike>(current, 'return')
     }
   }
   return names.reverse()
@@ -127,11 +144,13 @@ function reactComponents(fiber: FiberLike): string[] {
 function reactSource(fiber: FiberLike): SourceLocation | undefined {
   const own = sourceOfFiber(fiber)
   if (own) return own
-  let owner = fiber._debugOwner
-  for (let depth = 0; owner && typeof owner === 'object' && depth < MAX_COMPONENTS; depth++) {
+  const seen = new Set<FiberLike>()
+  let owner = read<FiberLike>(fiber, '_debugOwner')
+  for (let depth = 0; owner && typeof owner === 'object' && !seen.has(owner) && depth < MAX_COMPONENTS; depth++) {
+    seen.add(owner)
     const found = sourceOfFiber(owner)
     if (found) return found
-    owner = owner._debugOwner
+    owner = read<FiberLike>(owner, '_debugOwner')
   }
   return undefined
 }
@@ -147,10 +166,18 @@ export function reactInfoFromFiber(value: unknown): FrameworkInfo | undefined {
 }
 
 function reactFiberOf(element: Element): FiberLike | undefined {
-  for (const key of Object.keys(element)) {
+  let keys: string[]
+  try {
+    keys = Object.keys(element)
+  } catch {
+    return undefined
+  }
+  for (const key of keys) {
     if (!/^__(?:reactFiber|reactInternalInstance|reactContainer)\$/.test(key)) continue
-    const value = (element as unknown as Record<string, unknown>)[key]
-    if (value && typeof value === 'object' && ('tag' in value || 'return' in value)) return value as FiberLike
+    const value = read(element, key)
+    if (value && typeof value === 'object' && (read(value, 'tag') !== undefined || read(value, 'return') !== undefined)) {
+      return value as FiberLike
+    }
   }
   return undefined
 }

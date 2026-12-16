@@ -2,11 +2,19 @@
 
 [English](README.md) · **简体中文**
 
-![在 React 19 示例上的批注闭环演示（手机视口录制）：点选元素写批注，AI 修复后图钉变绿并显示摘要](https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/demo.gif)
+> 把电脑上的 Web / H5 开发项目扫到实体手机上，从首页一路浏览整个产品；哪里不对直接点元素写句批注，AI 自动改代码、手机热更新，橙色图钉实时变绿。
 
-把电脑上的 `localhost` 页面直接扫到手机上看。哪里样式不对、交互有问题，直接在手机上点那个元素写一句批注——Claude Code、Cursor、Codex、DeepSeek Harness（DSH）等 AI 编程工具通过 MCP 读取后，连同组件链、源码位置、标注截图、移动端视口/安全区诊断、控制台报错和失败请求一起拿到，直接定位代码修改。改完保存，手机页面热更新，对应的批注图钉从橙色变成绿色并显示一句修复说明。
+支持 **Claude Code、Cursor、Codex、DeepSeek Harness（DSH）** 等任意支持 MCP 的 AI 编程工具。业务代码零侵入，手机免装 App，完整代理多页与 SPA 路由。
 
-业务项目零侵入，不需要装任何 SDK 或组件。`mobile-review` 只是在本地 dev server 前面套一层轻量代理，自动往 HTML 里注入一个小悬浮球；热更新（HMR）照常生效，AI 改完保存，手机页面秒刷新。
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/workflow-zh-dark.svg">
+  <img src="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/workflow-zh-light.svg" alt="mobile-review 四步真机闭环：手机扫码打开本机 localhost 页面；点选元素写批注；AI 通过 MCP 读取源码上下文、截图和批注并修改代码；手机上的图钉变绿并显示修复说明。" width="1200">
+</picture>
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/demo-poster.webp">
+  <img src="https://raw.githubusercontent.com/winlin926/mobile-review/main/docs/demo.gif" alt="在 React 19 示例上的批注闭环演示（手机视口录制）：点选元素写批注，AI 修复后图钉变绿并显示摘要" width="300">
+</picture>
 
 > [!NOTE]
 > 免安装试用：`npx mobile-review 5173`。已发布到 npm：`npm install -g mobile-review`。在 DeepSeek Harness 里直接安装 `dsh-mobile-review` 插件即可；其他 AI 编程工具按下方的 MCP 配置接入。
@@ -60,7 +68,7 @@ npx mobile-review 5173
 
 | 维度 | 具体抓什么 |
 | --- | --- |
-| 精准定位 | CSS 选择器、标签名、id、最多 24 个 class、文案，以及最多 400 字符的 HTML 片段（表单的 `value` 会自动清空）。开发态下额外提取组件链与源码位置：React 18（`_debugSource`）、React 19（`_debugOwner` + `_debugStack` 首帧）、Vue 3（`__vueParentComponent` 链 + `__file`）、Svelte（`__svelte_meta.loc`）、Astro（`data-astro-source-file` / `data-astro-source-loc`） |
+| 精准定位 | CSS 选择器、标签名、id、最多 24 个 class、文案，以及最多 400 字符的 HTML 片段（表单的 `value` 会自动清空）。开发态下额外提取组件链与源码位置：React 18（`_debugSource`，含行号列号）、React 19（`_debugOwner` 组件链；`_debugStack` 只提供源码文件，不返回编译后的行号）、Vue 3（`__vueParentComponent` 链 + `__file`）、Svelte（`__svelte_meta.loc`）、Astro（`data-astro-source-file` / `data-astro-source-loc`） |
 | 视觉图 | 带红框高亮的局部视口截图，JPEG ≤ 60KB，打开批注框时后台预加载、发送时截取；失败或超时自动降级，不影响批注发送 |
 | 计算样式 | `display`、`position`、`fontSize`、`lineHeight`、`color`、`backgroundColor`、`padding`、`margin`、`overflow`、`zIndex` |
 | 移动端诊断 | 页面是否横向溢出、元素是否超出视口右边缘、是否可交互元素、触控热区是否小于 44×44px |
@@ -106,6 +114,11 @@ npx mobile-review 5173
 - **前端框架**：任意输出 HTML 的 HTTP 开发服务（Vite、Next.js、webpack 等都行），WebSocket 热更新会自动转发。
 - **内网穿透（可选）**：需要手机切 4G/5G 流量跨网看时，装好 [Tailscale](https://tailscale.com/kb/1223/funnel) 或 [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) 即可。
 
+给 AI 工具的紧凑说明见 [llms.txt](llms.txt)，包含 MCP 工具、参数与批注字段清单。
+
+<details>
+<summary>本地开发与测试</summary>
+
 ## 本地开发与测试
 
 ```bash
@@ -119,6 +132,8 @@ npm pack --dry-run
 ```
 
 想直接用仓库里的示例页体验，在仓库根目录跑 `npm run build && npm run demo`。`npm run test:package` 会把打包产物装进一个空目录，验证 CLI、MCP 服务和注入脚本体积；加上 `-- --browser` 可以对安装包跑一遍移动端浏览器自动化测试。浏览器模拟测不出真机的触摸手感、软键盘顶起和刘海/底部安全区，发版前请按 [真机验收清单](INSTALL.zh-CN.md#真机验收清单) 过一遍实机。
+
+</details>
 
 ## 相关工具
 

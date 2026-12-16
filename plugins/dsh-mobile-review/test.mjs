@@ -114,7 +114,7 @@ test('DSH keeps previews and feedback scoped to the active project', async t => 
   assert.equal(ctx.mcpManager.list().length, 1)
   assert.deepEqual(ctx.tools.getAll().map(tool => tool.name).sort(), [
     'mcp__mobile-review__get_mobile_feedback', 'mcp__mobile-review__resolve_feedback',
-    'mcp__mobile-review__start_preview', 'mcp__mobile-review__stop_preview',
+    'mcp__mobile-review__start_preview', 'mcp__mobile-review__stop_preview', 'mcp__mobile-review__wait_for_feedback',
   ])
   const left = project(ctx, a)
   const right = project(ctx, b)

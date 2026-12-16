@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="230" viewBox="0 0 1200 230" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <title id="title">mobile-review 四步真机闭环</title>
+  <desc id="desc">手机扫码打开本机 localhost 页面；点选不对的元素并写下批注；AI 通过 MCP 读取源码上下文、截图和批注并修改代码；手机上的图钉变绿并显示修复说明。</desc>
+  <rect width="1200" height="230" rx="24" fill="#0d1117"/>
+  <!-- card 1 -->
+  <rect x="24" y="36" width="264" height="158" rx="18" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <circle cx="54" cy="70" r="17" fill="#3b2a12"/>
+  <text x="54" y="76" text-anchor="middle" font-size="17" font-weight="700" fill="#fbbf24">1</text>
+  <text x="84" y="77" font-size="20" font-weight="700" fill="#e6edf3">扫码打开</text>
+  <text x="52" y="121" font-size="15.5" fill="#9198a1">手机扫码，打开</text>
+  <text x="52" y="145" font-size="15.5" fill="#9198a1">本机 localhost 页面。</text>
+  <!-- card 2 -->
+  <rect x="320" y="36" width="264" height="158" rx="18" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <circle cx="350" cy="70" r="17" fill="#3b2a12"/>
+  <text x="350" y="76" text-anchor="middle" font-size="17" font-weight="700" fill="#fbbf24">2</text>
+  <text x="380" y="77" font-size="20" font-weight="700" fill="#e6edf3">点选写批注</text>
+  <text x="348" y="121" font-size="15.5" fill="#9198a1">点中不对的元素，</text>
+  <text x="348" y="145" font-size="15.5" fill="#9198a1">写下哪里有问题。</text>
+  <!-- card 3 -->
+  <rect x="616" y="36" width="264" height="158" rx="18" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <circle cx="646" cy="70" r="17" fill="#3b2a12"/>
+  <text x="646" y="76" text-anchor="middle" font-size="17" font-weight="700" fill="#fbbf24">3</text>
+  <text x="676" y="77" font-size="20" font-weight="700" fill="#e6edf3">Agent 收图改码</text>
+  <text x="644" y="121" font-size="15.5" fill="#9198a1">经 MCP 读源码、样式</text>
+  <text x="644" y="145" font-size="15.5" fill="#9198a1">与红框截图，然后改码。</text>
+  <!-- card 4 -->
+  <rect x="912" y="36" width="264" height="158" rx="18" fill="#10231a" stroke="#238636" stroke-width="1.5"/>
+  <circle cx="942" cy="70" r="17" fill="#12261e"/>
+  <text x="942" y="76" text-anchor="middle" font-size="17" font-weight="700" fill="#56d364">4</text>
+  <text x="972" y="77" font-size="20" font-weight="700" fill="#e6edf3">图钉变绿</text>
+  <text x="940" y="121" font-size="15.5" fill="#9198a1">修复说明实时回到手机，</text>
+  <text x="940" y="145" font-size="15.5" fill="#9198a1">不用切回电脑看。</text>
+  <!-- arrows -->
+  <g fill="none" stroke="#6e7681" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M294 115h16m-5-5 5 5-5 5"/>
+    <path d="M590 115h16m-5-5 5 5-5 5"/>
+    <path d="M886 115h16m-5-5 5 5-5 5"/>
+  </g>
+</svg>

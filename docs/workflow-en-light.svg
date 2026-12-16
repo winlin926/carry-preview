@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="230" viewBox="0 0 1200 230" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Noto Sans SC', 'Microsoft YaHei', sans-serif">
+  <title id="title">mobile-review four-step loop</title>
+  <desc id="desc">Scan the QR code to open your localhost app on a real phone; tap an element and write a note; your coding agent reads the note, source context and screenshot over MCP and fixes the code; the pin on your phone turns green with the fix summary.</desc>
+  <rect width="1200" height="230" rx="24" fill="#ffffff"/>
+  <!-- card 1 -->
+  <rect x="24" y="36" width="264" height="158" rx="18" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
+  <circle cx="54" cy="70" r="17" fill="#ffedd5"/>
+  <text x="54" y="76" text-anchor="middle" font-size="17" font-weight="700" fill="#b45309">1</text>
+  <text x="84" y="77" font-size="19" font-weight="700" fill="#1f2328">Scan the QR code</text>
+  <text x="52" y="121" font-size="15.5" fill="#59636e">Your localhost app opens</text>
+  <text x="52" y="145" font-size="15.5" fill="#59636e">on the real phone.</text>
+  <!-- card 2 -->
+  <rect x="320" y="36" width="264" height="158" rx="18" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
+  <circle cx="350" cy="70" r="17" fill="#ffedd5"/>
+  <text x="350" y="76" text-anchor="middle" font-size="17" font-weight="700" fill="#b45309">2</text>
+  <text x="380" y="77" font-size="19" font-weight="700" fill="#1f2328">Tap &amp; annotate</text>
+  <text x="348" y="121" font-size="15.5" fill="#59636e">Point at what looks off,</text>
+  <text x="348" y="145" font-size="15.5" fill="#59636e">write a short note.</text>
+  <!-- card 3 -->
+  <rect x="616" y="36" width="264" height="158" rx="18" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
+  <circle cx="646" cy="70" r="17" fill="#ffedd5"/>
+  <text x="646" y="76" text-anchor="middle" font-size="17" font-weight="700" fill="#b45309">3</text>
+  <text x="676" y="77" font-size="19" font-weight="700" fill="#1f2328">Agent reads &amp; fixes</text>
+  <text x="644" y="121" font-size="15.5" fill="#59636e">Over MCP: source context,</text>
+  <text x="644" y="145" font-size="15.5" fill="#59636e">a screenshot and your note.</text>
+  <!-- card 4 -->
+  <rect x="912" y="36" width="264" height="158" rx="18" fill="#f0fbf3" stroke="#aceebb" stroke-width="1.5"/>
+  <circle cx="942" cy="70" r="17" fill="#dafbe1"/>
+  <text x="942" y="76" text-anchor="middle" font-size="17" font-weight="700" fill="#1a7f37">4</text>
+  <text x="972" y="77" font-size="19" font-weight="700" fill="#1f2328">Pin turns green</text>
+  <text x="940" y="121" font-size="15.5" fill="#59636e">The fix summary appears</text>
+  <text x="940" y="145" font-size="15.5" fill="#59636e">right on your phone.</text>
+  <!-- arrows -->
+  <g fill="none" stroke="#8c959f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M294 115h16m-5-5 5 5-5 5"/>
+    <path d="M590 115h16m-5-5 5 5-5 5"/>
+    <path d="M886 115h16m-5-5 5 5-5 5"/>
+  </g>
+</svg>

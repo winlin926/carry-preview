@@ -3,6 +3,11 @@ import { join } from 'node:path'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
+import {
+  DEFAULT_BATCH_WINDOW_SECONDS, DEFAULT_FEEDBACK_LIMIT, DEFAULT_WAIT_SECONDS,
+  MAX_BATCH_WINDOW_SECONDS, MAX_FEEDBACK_LIMIT, MAX_SUMMARY_LENGTH, MAX_WAIT_SECONDS,
+  MIN_BATCH_WINDOW_SECONDS, MIN_FEEDBACK_LIMIT, MIN_WAIT_SECONDS,
+} from './limits.js'
 import { handleExit, localService, Previews } from './preview.js'
 import { connection, png } from './qr.js'
 import { stateDirectory, Store, watchEvents } from './store.js'
@@ -144,14 +149,18 @@ server.registerTool('stop_preview', {
 server.registerTool('get_mobile_feedback', {
   title: '读取手机批注',
   description: '读取手机点选时的元素、组件链、位置、视口、安全区、诊断信号、控制台、失败请求和可选的标注截图（以图片返回，imageIndex 对应 content 下标）。默认返回最新未处理批注。',
-  inputSchema: { projectDir, limit: z.number().int().min(1).max(50).optional(), includeResolved: z.boolean().optional() },
+  inputSchema: {
+    projectDir,
+    limit: z.number().int().min(MIN_FEEDBACK_LIMIT).max(MAX_FEEDBACK_LIMIT).optional(),
+    includeResolved: z.boolean().optional(),
+  },
 }, async ({ projectDir, limit, includeResolved }) => {
   const session = open(projectDir)
   if (typeof session === 'string') return { content: [text(session)] }
   const { store, state } = session
   const { items, acks } = store.snapshot()
   const pending = items.filter((item) => !acks.has(item.id))
-  const picked = (includeResolved ? items : pending).slice(-(limit ?? 10)).reverse()
+  const picked = (includeResolved ? items : pending).slice(-(limit ?? DEFAULT_FEEDBACK_LIMIT)).reverse()
   return payload({
     port: state.port, upstream: state.upstream, unresolved: pending.length, total: items.length,
     items: present(picked),
@@ -163,8 +172,11 @@ server.registerTool('wait_for_feedback', {
   description: '阻塞等待新批注，适合“来一条改一条”的盯屏模式，可循环调用。首次调用会先返回已有未处理批注；之后只返回尚未交给本进程的新批注。收到首条后等待 batchWindowSeconds 合并连续点选，超时返回 timedOut: true。截图以图片返回，imageIndex 对应 content 下标。',
   inputSchema: {
     projectDir,
-    timeoutSeconds: z.number().min(1).max(90).default(30).describe('最长等待秒数，默认 30，最大 90。'),
-    batchWindowSeconds: z.number().min(0).max(10).default(4).describe('收到首条批注后继续收集的秒数，默认 4，0 表示立即返回。'),
+    timeoutSeconds: z.number().min(MIN_WAIT_SECONDS).max(MAX_WAIT_SECONDS).default(DEFAULT_WAIT_SECONDS)
+      .describe(`最长等待秒数，默认 ${DEFAULT_WAIT_SECONDS}，最大 ${MAX_WAIT_SECONDS}。`),
+    batchWindowSeconds: z.number().min(MIN_BATCH_WINDOW_SECONDS).max(MAX_BATCH_WINDOW_SECONDS)
+      .default(DEFAULT_BATCH_WINDOW_SECONDS)
+      .describe(`收到首条批注后继续收集的秒数，默认 ${DEFAULT_BATCH_WINDOW_SECONDS}，0 表示立即返回。`),
   },
 }, async ({ projectDir, timeoutSeconds, batchWindowSeconds }, { signal }) => {
   const session = open(projectDir)
@@ -192,7 +204,8 @@ server.registerTool('resolve_feedback', {
   inputSchema: {
     projectDir,
     ids: z.array(z.string()).min(1),
-    summary: z.string().trim().max(500).optional().describe('可选：给手机的简短修复说明，例如“已给底部栏补上安全区留白”。'),
+    summary: z.string().trim().max(MAX_SUMMARY_LENGTH).optional()
+      .describe('可选：给手机的简短修复说明，例如“已给底部栏补上安全区留白”。'),
   },
 }, async ({ projectDir, ids, summary }) => {
   const session = open(projectDir)

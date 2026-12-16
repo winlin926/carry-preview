@@ -1,11 +1,11 @@
 import type { Diagnostics, RectInfo, TargetInfo } from '../types.js'
+import { MAX_CLASSES, MAX_OUTER_HTML, MIN_TOUCH_TARGET } from '../limits.js'
 import { frameworkOf } from './framework.js'
 
 const ID_PATTERN = /^[A-Za-z][\w-]*$/
 const MAX_SELECTOR = 200
 const MAX_ID = 80
 const MAX_TESTID = 60
-const MAX_CLASSES = 24
 const MAX_STYLE = 120
 const INTERACTIVE = [
   'a[href]', 'button', 'input:not([type="hidden"])', 'select', 'textarea', 'summary', 'label',
@@ -67,7 +67,7 @@ export function selectorFor(element: Element): string {
 }
 
 /** Markup with form values removed: a bug report should not carry a typed password. */
-export function sanitize(html: string, limit = 400): string {
+export function sanitize(html: string, limit = MAX_OUTER_HTML): string {
   return html.replace(/\svalue=("[^"]*"|'[^']*')/gi, ' value=""').replace(/\s+/g, ' ').trim().slice(0, limit)
 }
 
@@ -107,7 +107,7 @@ export function diagnosticsOf(element: Element, bounds: DOMRect): Diagnostics {
     pageOverflowX: document.documentElement.scrollWidth > innerWidth + 1,
     elementOffscreenRight: bounds.right > innerWidth + 1,
     interactive,
-    smallTouchTarget: interactive && (bounds.width < 44 || bounds.height < 44),
+    smallTouchTarget: interactive && (bounds.width < MIN_TOUCH_TARGET || bounds.height < MIN_TOUCH_TARGET),
   }
 }
 
