@@ -1,6 +1,6 @@
 {
   "name": "mobile-review",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Open your localhost dev server on a real phone, tap any element to leave a note, and let your coding agent read it over MCP and fix the code.",
   "type": "module",
   "license": "MIT",
@@ -53,6 +53,7 @@
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
+    "@zumer/snapdom": "^3.10.2",
     "tsdown": "^0.23.10",
     "typescript": "^5.9.3",
     "vite": "^8.4.2",

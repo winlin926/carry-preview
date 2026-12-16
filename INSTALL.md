@@ -1,17 +1,23 @@
-# Installation and device testing
+# Installation and troubleshooting
 
 **English** · [简体中文](INSTALL.zh-CN.md)
 
 ## Install
 
-Install globally from npm (requires Node.js 20.18.1 or later):
+Try it without installing anything (Node.js 20.18.1 or later):
+
+```bash
+npx mobile-review 5173
+```
+
+Or install the command globally:
 
 ```bash
 npm install -g mobile-review
 mobile-review --version
 ```
 
-To try it on your phone without configuring anything, run `npm run demo` in the repository root.
+To try the bundled fixture page from a checkout, run `npm run build && npm run demo` in the repository root.
 
 ### Build from source (development or offline use)
 
@@ -32,13 +38,23 @@ To use a source build in other projects, pick one of these options.
 
 ```bash
 npm init -y
-npm install ./mobile-review-1.0.0.tgz
+npm install ./mobile-review-1.1.0.tgz
 npm exec --offline -- mobile-review --version
 ```
 
 ## Configure your coding agent
 
-mobile-review uses the stdio transport. If the global command works, set the command to `mobile-review` with the argument `mcp`.
+mobile-review uses the stdio transport. With the package published, no global install is needed:
+
+```json
+{
+  "mcpServers": {
+    "mobile-review": { "command": "npx", "args": ["-y", "mobile-review", "mcp"] }
+  }
+}
+```
+
+If the global command works, set the command to `mobile-review` with the argument `mcp`.
 
 Desktop apps on Windows often can't find global npm commands. In that case, run `node -p "process.execPath"` to find Node.js, and use absolute paths for both Node.js and the script. Forward slashes work in JSON on Windows.
 
@@ -55,17 +71,19 @@ Desktop apps on Windows often can't find global npm commands. In that case, run 
 
 For a local package install, use `node_modules/mobile-review/bin/mobile-review.js` inside the install folder. You can also pass `bin/mobile-review-mcp.js` as the only argument instead of `mobile-review.js mcp`.
 
-After saving the config, check that your host lists the four tools: `start_preview`, `get_mobile_feedback`, `resolve_feedback` and `stop_preview`. If your host supports skills, add [SKILL.md](SKILL.md).
+After saving the config, check that your host lists the five tools: `start_preview`, `get_mobile_feedback`, `wait_for_feedback`, `resolve_feedback` and `stop_preview`. If your host supports skills, add [SKILL.md](SKILL.md).
 
-Open a frontend project and ask your agent to preview it on your phone. After you send a note from the phone, ask it to read the phone feedback for the project.
+Open a frontend project and ask your agent to preview it on your phone. For hands-free fixing, say “preview it on my phone and watch my notes” — the agent calls `wait_for_feedback` in a loop, and `resolve_feedback` with a short summary after each fix.
 
 ### Same network or public tunnel
 
-The MCP server uses the local network by default. The CLI tries a public tunnel by default, so add `--tunnel off` if you only need the local network.
+Both the CLI and the MCP server default to the local network (`--tunnel off` / `tunnel: "off"`). Add `--tunnel auto` or `tunnel: "auto"` only when you explicitly need access from another network.
+
+The built-in tunnels are a temporary fallback and are frozen. For cross-network access, HTTPS or stronger public authentication, expose mobile-review's listening port through a gateway such as pocketport.
 
 If a request for a local-network preview reuses a preview that already has a public tunnel, the link and QR page only show the local-network address, and the tunnel keeps running. To close the tunnel, have whoever started the preview stop it, then start again with the local network only.
 
-## Device testing
+## Device checklist
 
 The demo in `test/fixtures/mobile/` is also the folder to pass as `projectDir` when you test with an agent. Run `npm run build` and `npm run demo`. The demo uses the local network only and prints the computer QR page. Press Ctrl+C to stop it.
 
@@ -74,9 +92,11 @@ Test on Android Chrome first, then repeat on iPhone Safari. Record the device, b
 1. **Open the page.** Connect the phone to the same network and scan the QR code. You should see 已连接 (Connected), a text field, a list, a bottom button and the floating button. The demo sends one failing request and logs a console error on purpose.
 2. **Interact.** Type in the text field. Drag the floating button to the other side; it should snap to the edge when released. Turn on selection, then scroll the list. Selection should stay on.
 3. **Select an element.** Tap 提交 (Submit). The submit count shouldn't change. Expand the details; you should see `#submit` and `/api/missing`. Type a note and check that the send button stays above the keyboard. Repeat in landscape, in dark mode, and with the bottom safe area visible.
-4. **Hand off.** Send the note and ask the agent to read it. Check the note, selector, viewport and failed request. To test retry, turn off the phone's network after the page loads, send, then reconnect. Your note should still be there.
-5. **Hot reload.** Change `--accent` in `test/fixtures/mobile/style.css` and save. The button color should update and your typed text should stay. Revert the change afterwards. Call `resolve_feedback`, then read the feedback again; only open notes should remain.
-6. **Other networks.** Stop the demo. Run `npx vite test/fixtures/mobile --host 127.0.0.1` on its own, and ask the agent to start a preview with that address and `tunnel: "auto"`. Once it returns a public HTTPS address, switch the phone to mobile data, scan again, and repeat the note and hot reload checks. Afterwards, call `stop_preview` and stop Vite yourself.
+4. **Pins and screenshot.** Send the note. A numbered orange pin should appear on the element and a toast should confirm the send. The agent should receive the note with a screenshot image block, computed styles and diagnostics. Ask the agent to read it and check the note, selector, viewport and failed request. To test retry, turn off the phone's network after the page loads, send, then reconnect; your note should still be there. Blocking `/_mobile_review_/capture.js` should still send the note as text only.
+5. **Resolve loop.** Ask the agent to resolve the note with a short summary. The pin should turn green and show the summary in a toast without switching back to the computer. Reload the page; the green pin and its number should still be there.
+6. **Watch mode.** Say “watch my notes and fix them as I send them”. Send two notes quickly; the agent should receive them as one batch via `wait_for_feedback`, and each resolved note should turn green on the phone. Stop the watch loop when done.
+7. **Hot reload.** Change `--accent` in `test/fixtures/mobile/style.css` and save. The button color should update and your typed text should stay. Revert the change afterwards. Call `resolve_feedback`, then read the feedback again; only open notes should remain.
+8. **Other networks (optional).** Stop the demo. Run `npx vite test/fixtures/mobile --host 127.0.0.1` on its own, and ask the agent to start a preview with that address and `tunnel: "auto"`. Once it returns a public HTTPS address, switch the phone to mobile data, scan again, and repeat the note and hot reload checks. Afterwards, call `stop_preview` and stop Vite yourself.
 
 ## Troubleshooting
 
@@ -89,5 +109,9 @@ Test on Android Chrome first, then repeat on iPhone Safari. Record the device, b
 | The link has expired | The preview restarted. Scan the new QR code. |
 | 502 error | Check on the computer that the dev server still responds at the same host and port. |
 | No floating button | Check that the page is the top-level document, has a `<head>`, and that any CSP `<meta>` tag allows same-origin scripts. |
-| The agent can't find notes | Use the same `projectDir` for all four tools. For older single-project setups, `MOBILE_REVIEW_DIR` should point to the `.mobile-review` folder. |
+| The agent can't find notes | Use the same `projectDir` for all five tools. For older single-project setups, `MOBILE_REVIEW_DIR` should point to the `.mobile-review` folder. |
+| `wait_for_feedback` returns `timedOut: true` | No new notes arrived within the timeout. Call it again while the user still wants you watching. |
+| No pins on the page | Pins only show notes whose captured URL pathname matches the current page. Notes from another route won't appear; open that route to see them. |
+| A note has no screenshot | Capture is best-effort: complex cross-origin pages, slow renders (> 800ms) or a blocked `capture.js` degrade to a text-only note. This is expected. |
+| A note has no component chain | Framework context is only exposed in dev builds. Production builds, or frameworks without debug metadata, omit it while keeping the selector and other fields. |
 | The page opens but doesn't hot reload | Check that hot reload works without mobile-review, and that the dev server doesn't hard-code the WebSocket host or port. |

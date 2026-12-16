@@ -38,6 +38,7 @@ function call(port: number, path: string, options: {
 
 const dev = startDevServer(0)
 const logs: string[] = []
+const store = new Store(tempProject())
 let upstreamPort = 0
 let port = 0
 let server: ReturnType<typeof createMobileReviewServer>
@@ -48,8 +49,9 @@ beforeAll(async () => {
   server = createMobileReviewServer({
     upstreamPort,
     token: 'test-token',
-    store: new Store(tempProject()),
+    store,
     overlayScript: 'window.__mobileReviewTest = 1',
+    captureScript: 'window.__mobileReviewCaptureTest = 1',
     version: '0.0.0-test',
     localHosts: new Set(['127.0.0.1', 'localhost']),
     log: (message: string) => logs.push(message),
@@ -99,6 +101,13 @@ it('serves the overlay script', async () => {
   const reply = await call(port, '/_mobile_review_/overlay.js')
   expect(reply.status).toBe(200)
   expect(reply.body.toString('utf8')).toContain('__mobileReviewTest')
+})
+
+it('serves the lazy capture script', async () => {
+  const reply = await call(port, '/_mobile_review_/capture.js')
+  expect(reply.status).toBe(200)
+  expect(String(reply.headers['content-type'])).toContain('javascript')
+  expect(reply.body.toString('utf8')).toContain('__mobileReviewCaptureTest')
 })
 
 it('refuses a tunnel host without the token', async () => {
@@ -185,4 +194,79 @@ it('keeps the https scheme upstream when the request arrived through an https tu
   const last = dev.requests.filter((item: { url: string }) => item.url === '/').at(-1) as { forwardedProto?: string; host?: string }
   expect(last.forwardedProto).toBe('https')
   expect(last.host).toBe('127.0.0.1:' + upstreamPort)
+})
+
+it('accepts a bounded screenshot, drops an oversized one and exposes compact feedback', async () => {
+  const shot = 'data:image/jpeg;base64,' + Buffer.alloc(120, 1).toString('base64')
+  const posted = await call(port, '/_mobile_review_/feedback', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      url: 'http://phone/checkout', note: '底部太挤', target: { selector: '#submit' },
+      rect: { x: 1, y: 2, w: 3, h: 4 }, screenshot: shot,
+    }),
+  })
+  expect(posted.status).toBe(200)
+  const id = JSON.parse(posted.body.toString()).id as string
+  expect(store.snapshot().items.at(-1)?.screenshot?.mime).toBe('image/jpeg')
+  const big = 'data:image/jpeg;base64,' + Buffer.alloc(60 * 1024 + 1, 1).toString('base64')
+  const ignored = await call(port, '/_mobile_review_/feedback', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      url: 'http://phone/other', note: 'big', target: { selector: '#big' }, screenshot: big,
+    }),
+  })
+  expect(ignored.status).toBe(200)
+  expect(store.snapshot().items.at(-1)?.screenshot).toBeUndefined()
+  const reply = await call(port, '/_mobile_review_/feedback?path=%2Fcheckout')
+  expect(reply.status).toBe(200)
+  const { items } = JSON.parse(reply.body.toString()) as { items: Array<Record<string, unknown>> }
+  expect(items).toHaveLength(1)
+  expect(items[0]).toMatchObject({ id, path: '/checkout', resolved: false, note: '底部太挤', selector: '#submit' })
+  expect(JSON.stringify(items)).not.toContain('base64')
+})
+
+it('streams resolved status and summary over SSE', async () => {
+  const posted = await call(port, '/_mobile_review_/feedback', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ url: 'http://phone/sse', note: '等待修复', target: { selector: '#sse' } }),
+  })
+  const id = JSON.parse(posted.body.toString()).id as string
+  let req: ReturnType<typeof request> | undefined
+  const stream = await new Promise<{ waitFor: (needle: string) => Promise<void> }>((resolve, reject) => {
+    let buffer = ''
+    const waiters: Array<{ needle: string; resolve: () => void }> = []
+    const opening = request({
+      host: '127.0.0.1', port, path: '/_mobile_review_/events', headers: { host: '127.0.0.1:' + port },
+    }, (res) => {
+      expect(res.statusCode).toBe(200)
+      expect(String(res.headers['content-type'])).toContain('text/event-stream')
+      res.setEncoding('utf8')
+      res.on('data', (chunk: string) => {
+        buffer += chunk
+        for (const waiter of [...waiters]) {
+          if (!buffer.includes(waiter.needle)) continue
+          waiters.splice(waiters.indexOf(waiter), 1)
+          waiter.resolve()
+        }
+      })
+      resolve({
+        waitFor: (needle) => buffer.includes(needle) ? Promise.resolve() : new Promise<void>((done, fail) => {
+          const timer = setTimeout(() => fail(new Error('SSE timeout: ' + needle)), 4000)
+          waiters.push({ needle, resolve: () => { clearTimeout(timer); done() } })
+        }),
+      })
+    })
+    req = opening
+    opening.on('error', reject)
+    opening.end()
+  })
+  try {
+    await stream.waitFor('event: update')
+    await stream.waitFor('"id":"' + id + '"')
+    store.ack(id, '已补底部安全区')
+    await stream.waitFor('"resolved":true')
+    await stream.waitFor('已补底部安全区')
+  } finally {
+    req?.destroy()
+  }
 })

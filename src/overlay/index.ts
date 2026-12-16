@@ -1,7 +1,8 @@
 import { installCollectors, type Collector } from './collect.js'
+import { installPins } from './pins.js'
 import { createSheet, PANEL } from './sheet.js'
 import { STYLE } from './style.js'
-import { rectOf, targetOf } from './target.js'
+import { diagnosticsOf, rectOf, targetOf } from './target.js'
 import { viewport } from './viewport.js'
 
 const HOST_ID = 'mobile-review-root'
@@ -55,6 +56,7 @@ function mount(collector: Collector) {
   const ball = root.querySelector<HTMLButtonElement>('.ball')!
   const hint = root.querySelector<HTMLElement>('.hint')!
   const panel = createSheet(root, () => { ball.hidden = false })
+  installPins(root, panel.notify)
   let armed = false
   let press: { id: number; x: number; y: number } | undefined
 
@@ -96,8 +98,10 @@ function mount(collector: Collector) {
     if (!press) return
     const element = document.elementFromPoint(event.clientX, event.clientY)
     if (!element || element === host) return
+    const bounds = element.getBoundingClientRect()
     const snapshot = {
-      target: targetOf(element), rect: rectOf(element.getBoundingClientRect()), viewport: viewport(root),
+      target: targetOf(element), rect: rectOf(bounds), viewport: viewport(root),
+      diagnostics: diagnosticsOf(element, bounds),
       url: location.href, console: collector.console(), network: collector.network(), ua: navigator.userAgent,
     }
     arm(false)

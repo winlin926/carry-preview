@@ -2,14 +2,18 @@ import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import type { Socket } from 'node:net'
 import { cookieHeader, isDirect, presentedToken, stripPreviewHeaders } from './auth.js'
-import { OVERLAY_PATH, RESERVED_PREFIX } from './inject.js'
+import { CAPTURE_PATH, OVERLAY_PATH, RESERVED_PREFIX } from './inject.js'
 import { forward } from './proxy.js'
 import { upgrade } from './ws.js'
-import type { Store } from './store.js'
+import { watchEvents, type Store } from './store.js'
 import { feedbackFrom, requestIdOf } from './feedback.js'
 import { QR_PATH } from './qr.js'
+import type { RectInfo } from './types.js'
 
 const BODY_LIMIT = 256 * 1024
+const FEEDBACK_PATH = '/_mobile_review_/feedback'
+const EVENTS_PATH = '/_mobile_review_/events'
+const KEEPALIVE_MS = 20_000
 
 export interface ServerOptions {
   upstreamPort: number
@@ -19,9 +23,45 @@ export interface ServerOptions {
   token: string
   store: Store
   overlayScript: string
+  captureScript: string
   version: string
   localHosts: Set<string>
   log: (message: string) => void
+}
+
+interface CompactFeedback {
+  id: string
+  path: string
+  at: number
+  note: string
+  selector: string
+  rect: RectInfo
+  resolved: boolean
+  resolvedAt?: number
+  summary?: string
+}
+
+/** Phone-safe projection: no screenshots or full HTML, just what pins and status need. */
+function compactFeedback(store: Store): CompactFeedback[] {
+  const { items, acks } = store.snapshot()
+  return items.map((item) => {
+    let path = ''
+    try {
+      path = new URL(item.url, 'http://mobile-review.local').pathname
+    } catch {}
+    const ack = acks.get(item.id)
+    return {
+      id: item.id,
+      path,
+      at: item.at,
+      note: item.note,
+      selector: item.target.selector,
+      rect: item.rect,
+      resolved: !!ack,
+      ...(ack ? { resolvedAt: ack.at } : {}),
+      ...(ack?.summary ? { summary: ack.summary } : {}),
+    }
+  })
 }
 
 function json(res: ServerResponse, status: number, value: unknown): void {
@@ -92,6 +132,26 @@ const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1'])
 export function createMobileReviewServer(options: ServerOptions) {
   const sockets = new Set<Socket>()
   const receipts = new Map<string, string>()
+  const streams = new Set<ServerResponse>()
+  const snapshot = () => 'event: update\ndata: ' + JSON.stringify({ items: compactFeedback(options.store) }) + '\n\n'
+  const broadcast = () => {
+    if (streams.size === 0) return
+    const payload = snapshot()
+    for (const stream of streams) {
+      try {
+        stream.write(payload)
+      } catch {}
+    }
+  }
+  const stopWatching = watchEvents(options.store.dir, broadcast)
+  const keepAlive = setInterval(() => {
+    for (const stream of streams) {
+      try {
+        stream.write(': ping\n\n')
+      } catch {}
+    }
+  }, KEEPALIVE_MS)
+  keepAlive.unref?.()
   const server = createServer((req, res) => {
     handle(req, res).catch((error) => {
       options.log(String(error))
@@ -99,6 +159,23 @@ export function createMobileReviewServer(options: ServerOptions) {
       else res.destroy()
     })
   })
+
+  function openEvents(req: IncomingMessage, res: ServerResponse): void {
+    req.socket.setNoDelay(true)
+    res.writeHead(200, {
+      'content-type': 'text/event-stream; charset=utf-8',
+      'cache-control': 'no-cache, no-transform',
+      connection: 'keep-alive',
+      'x-accel-buffering': 'no',
+    })
+    res.write(snapshot())
+    streams.add(res)
+    const cleanup = () => {
+      streams.delete(res)
+    }
+    res.on('close', cleanup)
+    req.on('close', cleanup)
+  }
 
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const url = requestUrl(req)
@@ -130,10 +207,26 @@ export function createMobileReviewServer(options: ServerOptions) {
       res.end(options.overlayScript)
       return
     }
+    if (url.pathname === CAPTURE_PATH) {
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' })
+      res.end(options.captureScript)
+      return
+    }
     if (url.pathname === '/_mobile_review_/health') {
       return json(res, 200, { ok: true, version: options.version, startedAt: options.startedAt, upstream: options.upstreamPort, port })
     }
-    if (url.pathname === '/_mobile_review_/feedback' && req.method === 'POST') return receiveFeedback(req, res, options, receipts)
+    if (url.pathname === FEEDBACK_PATH) {
+      if (req.method === 'POST') return receiveFeedback(req, res, options, receipts)
+      if (req.method === 'GET') {
+        const path = url.searchParams.get('path')
+        const items = compactFeedback(options.store)
+        return json(res, 200, { items: path === null ? items : items.filter((item) => item.path === path) })
+      }
+    }
+    if (url.pathname === EVENTS_PATH && req.method === 'GET') {
+      openEvents(req, res)
+      return
+    }
     if (url.pathname.startsWith(RESERVED_PREFIX)) return json(res, 404, { error: 'not found' })
     stripPreviewHeaders(req)
     forward(req, res, options)
@@ -157,6 +250,14 @@ export function createMobileReviewServer(options: ServerOptions) {
   // server.closeAllConnections() excludes upgraded WebSocket connections.
   function shutdown(): Promise<void> {
     return new Promise((resolve) => {
+      stopWatching()
+      clearInterval(keepAlive)
+      for (const stream of streams) {
+        try {
+          stream.end()
+        } catch {}
+      }
+      streams.clear()
       server.close(() => resolve())
       for (const socket of sockets) socket.destroy()
     })

@@ -6,6 +6,7 @@ const overlay: UserConfig = {
   format: 'iife',
   platform: 'browser',
   target: 'es2020',
+  minify: true,
   clean: false,
   dts: false,
   fixedExtension: false,
@@ -13,4 +14,18 @@ const overlay: UserConfig = {
   outputOptions: { entryFileNames: 'overlay.js', codeSplitting: false },
 }
 
-export default [overlay]
+const capture: UserConfig = {
+  entry: { capture: 'src/overlay/capture.ts' },
+  outDir: 'dist',
+  format: 'iife',
+  platform: 'browser',
+  target: 'es2020',
+  minify: true,
+  clean: false,
+  dts: false,
+  fixedExtension: false,
+  deps: { onlyBundle: false },
+  outputOptions: { entryFileNames: 'capture.js', codeSplitting: false },
+}
+
+export default [overlay, capture]
