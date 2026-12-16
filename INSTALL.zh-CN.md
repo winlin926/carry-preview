@@ -38,7 +38,7 @@ npm run build
 
 ```bash
 npm init -y
-npm install ./mobile-review-1.0.0.tgz
+npm install ./mobile-review-1.1.0.tgz
 npm exec --offline -- mobile-review --version
 ```
 
