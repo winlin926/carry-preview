@@ -19,8 +19,8 @@
     "node": ">=20.18.1"
   },
   "bin": {
-    "mobile-review": "./bin/mobile-review.js",
-    "mobile-review-mcp": "./bin/mobile-review-mcp.js"
+    "mobile-review": "bin/mobile-review.js",
+    "mobile-review-mcp": "bin/mobile-review-mcp.js"
   },
   "files": [
     "bin",
